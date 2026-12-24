@@ -14,3 +14,4 @@ data/raw/
 node_modules/
 dist/
 out/
+reports/codex-sessions/
