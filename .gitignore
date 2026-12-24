@@ -9,3 +9,8 @@ __pycache__/
 .DS_Store
 reference/
 POE2做装仙人-*/
+data/raw/
+.env
+node_modules/
+dist/
+out/
