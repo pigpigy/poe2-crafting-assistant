@@ -1,0 +1,11 @@
+cache/
+cache-*/
+site/
+site-*/
+__pycache__/
+*.pyc
+*.sqlite3
+*.sqlite3-*
+.DS_Store
+reference/
+POE2做装仙人-*/
