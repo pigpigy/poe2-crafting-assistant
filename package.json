@@ -6,7 +6,9 @@
   "scripts": {
     "typecheck": "pnpm --filter @poe2/engine typecheck",
     "test": "vitest run",
-    "sim": "pnpm --filter @poe2/engine sim"
+    "sim": "pnpm --filter @poe2/engine sim",
+    "dev": "pnpm --filter @poe2/desktop dev",
+    "build": "pnpm --filter @poe2/desktop build"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

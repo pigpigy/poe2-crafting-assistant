@@ -1,4 +1,4 @@
-import { SAMPLE_DATABASE } from "./data/sample-1.0.1.js";
+import { RUNE_DEFS, SAMPLE_DATABASE } from "./data/sample-1.0.1.js";
 import {
   buildAvailablePool,
   formatAppliedMod,
@@ -67,9 +67,11 @@ export interface CreateItemOptions {
   mods?: AppliedMod[];
   quality?: number;
   catalystType?: string | null;
+  sockets?: number;
+  exceptional?: boolean;
 }
 
-export function createItem(
+export function createInitialItem(
   baseId: string,
   options: CreateItemOptions = {},
   db: GameDatabase = SAMPLE_DATABASE,
@@ -77,6 +79,14 @@ export function createItem(
   const base = db.bases[baseId];
   if (!base) {
     throw new CraftingError(`未知基底：${baseId}`);
+  }
+  const exceptional = options.exceptional ?? false;
+  const maxSockets = exceptional ? base.exceptionalMaxSockets : base.maxSockets;
+  const sockets = options.sockets ?? 0;
+  if (!Number.isInteger(sockets) || sockets < 0 || sockets > maxSockets) {
+    throw new CraftingError(
+      `初始孔数非法：${sockets}（当前基底${exceptional ? "卓越" : "普通"}上限为 ${maxSockets}）`,
+    );
   }
   return {
     baseId,
@@ -87,11 +97,26 @@ export function createItem(
     hinekoraLock: null,
     quality: options.quality ?? 20,
     catalystType: options.catalystType ?? null,
+    sockets,
+    maxSockets,
+    exceptional,
+    socketedRunes: [],
+    qualityCap: 20,
+    anointedNotable: null,
     corrupted: false,
     totalCostDivine: 0,
     history: [],
     modSerial: 0,
   };
+}
+
+/** 兼容旧调用方的别名；新代码可直接使用 createInitialItem。 */
+export function createItem(
+  baseId: string,
+  options: CreateItemOptions = {},
+  db: GameDatabase = SAMPLE_DATABASE,
+): ItemState {
+  return createInitialItem(baseId, options, db);
 }
 
 export function cloneItem(item: ItemState): ItemState {
@@ -105,6 +130,7 @@ export function cloneItem(item: ItemState): ItemState {
         }
       : null,
     hinekoraLock: item.hinekoraLock ? { ...item.hinekoraLock } : null,
+    socketedRunes: [...(item.socketedRunes ?? [])],
     history: [...item.history],
   };
 }
@@ -136,6 +162,11 @@ export const ACTION_NAMES_CN: Record<CraftingActionType, string> = {
   desecrate: "深渊渎灵",
   reveal_desecrate: "灵魂之井揭示",
   hinekora_lock: "发辫预示",
+  artificer_orb: "巧匠石",
+  quality_upgrade: "品质提升",
+  socket_rune: "镶嵌符文",
+  breach_quality_cap: "裂隙品质突破",
+  anoint_emotion: "液化情感涂油",
 };
 
 const OMEN_NAMES_CN: Record<OmenId, string> = {
@@ -297,8 +328,22 @@ export function calculateStepCost(
   action: CraftingAction,
   plan: OmenPlan,
   prices: PriceTable,
+  item?: ItemState,
 ): number {
-  let total = getUnitPrice(prices, action.type);
+  let total: number;
+  if (action.type === "socket_rune") {
+    const runePriceKey =
+      action.runeId && prices.prices[action.runeId] !== undefined
+        ? action.runeId
+        : action.type;
+    total = getUnitPrice(prices, runePriceKey);
+  } else if (action.type === "quality_upgrade" && item) {
+    const qualityCap = item.qualityCap > 0 ? item.qualityCap : 20;
+    const missingRatio = Math.max(0, qualityCap - item.quality) / qualityCap;
+    total = roundMoney(getUnitPrice(prices, action.type) * missingRatio);
+  } else {
+    total = getUnitPrice(prices, action.type);
+  }
   for (const omen of plan.consumedOmens) {
     total += getUnitPrice(prices, omen);
   }
@@ -619,7 +664,7 @@ function executeAction(
     : rng;
 
   const omenPlan = planOmenUsage(action, omens);
-  const stepCostDivine = calculateStepCost(action, omenPlan, prices);
+  const stepCostDivine = calculateStepCost(action, omenPlan, prices, state);
   const removedMods: AppliedMod[] = [];
   const addedMods: AppliedMod[] = [];
   const logs: string[] = [`执行${actionName}`];
@@ -1046,6 +1091,88 @@ function executeAction(
         const seed = Math.floor(nextRandom(effectiveRng) * 0xffff_ffff) >>> 0;
         state.hinekoraLock = { locked: true, seed };
         logs.push(`记录发辫预示：锁定下一手确定性种子 ${seed}`);
+        break;
+      }
+
+      case "artificer_orb": {
+        const base = getBaseDef(state, db);
+        const maxSockets =
+          state.maxSockets ?? (state.exceptional ? base.exceptionalMaxSockets : base.maxSockets);
+        const currentSockets = state.sockets ?? 0;
+        if (currentSockets >= maxSockets) {
+          throw new CraftingError(`巧匠石不可用：孔数已达上限（${maxSockets}/${maxSockets}）`);
+        }
+        state.sockets = currentSockets + 1;
+        state.maxSockets = maxSockets;
+        logs.push(`巧匠石开孔：孔数 ${currentSockets} → ${state.sockets}/${maxSockets}`);
+        break;
+      }
+
+      case "quality_upgrade": {
+        const qualityCap = state.qualityCap > 0 ? state.qualityCap : 20;
+        if (state.quality >= qualityCap) {
+          throw new CraftingError(`品质提升不可用：当前品质已达上限 ${qualityCap}%`);
+        }
+        const oldQuality = state.quality;
+        state.quality = qualityCap;
+        logs.push(
+          `品质提升：${oldQuality}% → ${qualityCap}%（按缺失比例计费）`,
+        );
+        break;
+      }
+
+      case "socket_rune": {
+        if (!action.runeId) {
+          throw new CraftingError("socket_rune 必须指定 runeId");
+        }
+        const rune = db.runes?.[action.runeId] ?? RUNE_DEFS[action.runeId];
+        if (!rune) {
+          throw new CraftingError(`未知符文：${action.runeId}`);
+        }
+        const base = getBaseDef(state, db);
+        if (!rune.allowedSlots.includes(base.slot)) {
+          throw new CraftingError(
+            `${rune.nameCn}不适用于${base.slotNameCn}（允许部位：${rune.allowedSlots.join("、")}）`,
+          );
+        }
+        const currentSockets = state.sockets ?? 0;
+        const socketed = state.socketedRunes ?? [];
+        if (socketed.length >= currentSockets) {
+          throw new CraftingError(
+            `没有可镶嵌的空孔（当前已镶 ${socketed.length}/${currentSockets}）`,
+          );
+        }
+        state.socketedRunes = [...socketed, rune.id];
+        logs.push(
+          `镶嵌${rune.nameCn}（${state.socketedRunes.length}/${currentSockets} 孔）：${rune.effectCn}`,
+        );
+        break;
+      }
+
+      case "breach_quality_cap": {
+        const base = getBaseDef(state, db);
+        if (base.slot !== "amulet") {
+          throw new CraftingError("裂隙品质突破仅适用于项链");
+        }
+        if (state.qualityCap >= 40) {
+          throw new CraftingError("品质上限已达 40，无需继续使用裂隙精华");
+        }
+        state.qualityCap = 40;
+        logs.push("裂隙精华将项链品质上限提升至 40；可配合催化剂将原生 +3 技能词进位为 +4");
+        break;
+      }
+
+      case "anoint_emotion": {
+        const base = getBaseDef(state, db);
+        if (base.slot !== "amulet") {
+          throw new CraftingError("液化情感涂油仅适用于项链");
+        }
+        const notableCn = action.notableCn?.trim();
+        if (!notableCn) {
+          throw new CraftingError("anoint_emotion 必须指定 notableCn");
+        }
+        state.anointedNotable = notableCn;
+        logs.push(`液化情感涂油完成：获得核心天赋「${notableCn}」`);
         break;
       }
 

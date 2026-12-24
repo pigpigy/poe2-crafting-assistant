@@ -460,7 +460,7 @@ export function evaluateStepOdds(
   prices: PriceTable = db.prices,
 ): StepOddsReport {
   const plan = planOmenUsage(action, omens);
-  const stepCost = calculateStepCost(action, plan, prices);
+  const stepCost = calculateStepCost(action, plan, prices, item);
   const riskLevel = riskForAction(action, item, plan);
 
   const finish = (summary: PoolSummary, probability: number): StepOddsReport =>
@@ -931,6 +931,20 @@ export function evaluateStepOdds(
       }
       return finish(
         emptySummary("瓦尔宝珠原型不模拟随机新增词缀", ["风险：腐化后拒绝一切修改"]),
+        0,
+      );
+    }
+
+    case "artificer_orb":
+    case "quality_upgrade":
+    case "socket_rune":
+    case "breach_quality_cap":
+    case "anoint_emotion": {
+      return finish(
+        emptySummary(
+          "收尾动作不产生或替换随机词缀",
+          ["请使用 getAvailableActions 查看该动作的可用性、成本与工艺指引"],
+        ),
         0,
       );
     }

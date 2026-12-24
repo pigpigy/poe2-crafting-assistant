@@ -1,6 +1,9 @@
 /** 物品稀有度。 */
 export type ItemRarity = "normal" | "magic" | "rare";
 
+/** 当前引擎支持查询与适配的装备部位。 */
+export type EquipmentSlot = "helmet" | "bow" | "wand" | "amulet";
+
 /** 词缀侧别。 */
 export type AffixSide = "prefix" | "suffix";
 
@@ -29,11 +32,26 @@ export interface BaseItemDef {
   id: string;
   nameCn: string;
   category: string;
+  slot: EquipmentSlot;
+  slotNameCn: string;
+  implicitTextCn: string;
+  maxSockets: number;
+  exceptionalMaxSockets: number;
+  qualityType: "armour" | "weapon" | "catalyst";
   /** 用于匹配 ModGroupDef.requiredBaseTags / excludedBaseTags。 */
   tags: string[];
   defaultIlvl: number;
   maxPrefixes: number;
   maxSuffixes: number;
+}
+
+export interface RuneDef {
+  id: string;
+  nameCn: string;
+  allowedSlots: EquipmentSlot[];
+  effectCn: string;
+  priceDivine: number;
+  verificationStatus: VerificationStatus;
 }
 
 export interface ModTierDef {
@@ -144,6 +162,12 @@ export interface ItemState {
   hinekoraLock: HinekoraLock | null;
   quality: number;
   catalystType: string | null;
+  sockets: number;
+  maxSockets: number;
+  exceptional: boolean;
+  socketedRunes: string[];
+  qualityCap: number;
+  anointedNotable: string | null;
   corrupted: boolean;
   totalCostDivine: number;
   history: string[];
@@ -177,7 +201,12 @@ export type CraftingActionType =
   | "essence_perfect"
   | "desecrate"
   | "reveal_desecrate"
-  | "hinekora_lock";
+  | "hinekora_lock"
+  | "artificer_orb"
+  | "quality_upgrade"
+  | "socket_rune"
+  | "breach_quality_cap"
+  | "anoint_emotion";
 
 export interface CraftingAction {
   type: CraftingActionType;
@@ -189,6 +218,78 @@ export interface CraftingAction {
   side?: AffixSide;
   /** reveal_desecrate=true 时使用深渊回响重骰一次。 */
   reroll?: boolean;
+  /** socket_rune 必填，对应 RuneDef.id。 */
+  runeId?: string;
+  /** anoint_emotion 必填，写入 ItemState.anointedNotable。 */
+  notableCn?: string;
+}
+
+export interface CraftingDirectionDef {
+  id: string;
+  slot: EquipmentSlot;
+  nameCn: string;
+  descriptionCn: string;
+  targetModGroupIds: string[];
+  preferredMinTier?: number;
+}
+
+export interface CraftStationGuide {
+  stationNameCn: string;
+  whereToFindCn: string;
+  effectCn: string;
+  failureAndRecoveryCn: string;
+  riskLevel: RiskLevel;
+  verificationStatus: VerificationStatus;
+}
+
+export interface WeightedModOutcome {
+  modGroupId: string;
+  modGroupNameCn: string;
+  side: AffixSide;
+  tierId: string;
+  tier: number;
+  requiredLevel: number;
+  labelCn: string;
+  min: number;
+  max: number;
+  weight: number;
+  probability: number;
+  isEffective: boolean;
+  source: "natural" | "desecrated" | "essence";
+}
+
+export interface ActionDistribution {
+  totalWeight: number;
+  effectiveHitProbability: number;
+  outcomes: WeightedModOutcome[];
+  groupedByMod: Array<{
+    modGroupId: string;
+    modGroupNameCn: string;
+    side: AffixSide;
+    isEffective: boolean;
+    totalProbability: number;
+    bestTier: number;
+    tiers: WeightedModOutcome[];
+  }>;
+  noteCn: string;
+}
+
+export interface AvailableActionCard {
+  id: string;
+  category: "basic" | "essence" | "abyss" | "meta" | "finishing";
+  titleCn: string;
+  subtitleCn: string;
+  action: CraftingAction;
+  recommendedOmens?: OmenId[];
+  available: boolean;
+  unavailableReasonCn?: string;
+  priorityScore: number;
+  isRecommended: boolean;
+  recommendReasonCn: string;
+  stepCostDivine: number;
+  effectiveHitProbability: number | null;
+  distribution: ActionDistribution | null;
+  guide: CraftStationGuide;
 }
 
 /**
@@ -220,6 +321,8 @@ export interface GameDatabase {
   essences: Record<string, EssenceRecipeDef>;
   omenDefs: Record<OmenId, OmenDef>;
   prices: PriceTable;
+  runes?: Record<string, RuneDef>;
+  directions?: CraftingDirectionDef[];
 }
 
 export interface PoolExclusion {

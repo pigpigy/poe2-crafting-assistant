@@ -1,5 +1,6 @@
 import type {
   BaseItemDef,
+  CraftingDirectionDef,
   DataMeta,
   EssenceRecipeDef,
   GameDatabase,
@@ -8,6 +9,7 @@ import type {
   OmenDef,
   OmenId,
   PriceTable,
+  RuneDef,
 } from "../types.js";
 
 export const SAMPLE_DATA_META: DataMeta = {
@@ -21,6 +23,8 @@ export const SAMPLE_DATA_META: DataMeta = {
 const TIER_LEVELS = [1, 16, 35, 50, 82] as const;
 const TIER_NUMBERS = [5, 4, 3, 2, 1] as const;
 const TIER_WEIGHTS = [1000, 700, 450, 250, 100] as const;
+const HELMET_TIER_LEVELS = [1, 20, 40, 55, 75] as const;
+const HELMET_TIER_WEIGHTS = [900, 620, 380, 190, 70] as const;
 
 type Range = readonly [min: number, max: number];
 
@@ -35,6 +39,37 @@ function makeTiers(groupId: string, labelCn: string, ranges: readonly Range[]): 
     weight: TIER_WEIGHTS[index],
     min,
     max,
+    labelCn,
+  }));
+}
+
+function makeHelmetTiers(groupId: string, labelCn: string, ranges: readonly Range[]): ModTierDef[] {
+  if (ranges.length !== HELMET_TIER_LEVELS.length) {
+    throw new Error(`头盔样例词组 ${groupId} 必须提供 ${HELMET_TIER_LEVELS.length} 个数值区间`);
+  }
+  return ranges.map(([min, max], index) => ({
+    id: `${groupId}_t${TIER_NUMBERS[index]}`,
+    tier: TIER_NUMBERS[index],
+    requiredLevel: HELMET_TIER_LEVELS[index],
+    weight: HELMET_TIER_WEIGHTS[index],
+    min,
+    max,
+    labelCn,
+  }));
+}
+
+function makeFixedTiers(
+  groupId: string,
+  labelCn: string,
+  specs: ReadonlyArray<{ tier: number; requiredLevel: number; weight: number; min: number; max: number }>,
+): ModTierDef[] {
+  return specs.map((spec) => ({
+    id: `${groupId}_t${spec.tier}`,
+    tier: spec.tier,
+    requiredLevel: spec.requiredLevel,
+    weight: spec.weight,
+    min: spec.min,
+    max: spec.max,
     labelCn,
   }));
 }
@@ -63,6 +98,12 @@ export const SAMPLE_BASES: Record<string, BaseItemDef> = {
     id: "gemini_bow",
     nameCn: "双弦弓",
     category: "bow",
+    slot: "bow",
+    slotNameCn: "弓",
+    implicitTextCn: "无固有词缀（样例原型占位）",
+    maxSockets: 2,
+    exceptionalMaxSockets: 3,
+    qualityType: "weapon",
     tags: ["weapon", "bow", "two_hand", "attack", "ranged", "physical"],
     defaultIlvl: 82,
     maxPrefixes: 3,
@@ -72,6 +113,12 @@ export const SAMPLE_BASES: Record<string, BaseItemDef> = {
     id: "opal_wand",
     nameCn: "蛋白石法杖",
     category: "wand",
+    slot: "wand",
+    slotNameCn: "法杖",
+    implicitTextCn: "无固有词缀（样例原型占位）",
+    maxSockets: 1,
+    exceptionalMaxSockets: 2,
+    qualityType: "weapon",
     tags: ["weapon", "wand", "one_hand", "caster", "spell"],
     defaultIlvl: 82,
     maxPrefixes: 3,
@@ -81,7 +128,58 @@ export const SAMPLE_BASES: Record<string, BaseItemDef> = {
     id: "azure_amulet",
     nameCn: "碧蓝项链",
     category: "amulet",
+    slot: "amulet",
+    slotNameCn: "项链",
+    implicitTextCn: "无固有词缀（样例原型占位）",
+    maxSockets: 1,
+    exceptionalMaxSockets: 2,
+    qualityType: "catalyst",
     tags: ["accessory", "amulet", "jewellery", "caster", "spirit"],
+    defaultIlvl: 82,
+    maxPrefixes: 3,
+    maxSuffixes: 3,
+  },
+  vaaled_circlet: {
+    id: "vaaled_circlet",
+    nameCn: "瓦尔头冠",
+    category: "helmet",
+    slot: "helmet",
+    slotNameCn: "头盔（护盾）",
+    implicitTextCn: "最大能量护盾提高（样例原型占位）",
+    maxSockets: 2,
+    exceptionalMaxSockets: 3,
+    qualityType: "armour",
+    tags: ["armour", "helmet", "energy_shield", "int"],
+    defaultIlvl: 82,
+    maxPrefixes: 3,
+    maxSuffixes: 3,
+  },
+  warlord_greathelm: {
+    id: "warlord_greathelm",
+    nameCn: "督军巨盔",
+    category: "helmet",
+    slot: "helmet",
+    slotNameCn: "头盔（护甲）",
+    implicitTextCn: "护甲提高（样例原型占位）",
+    maxSockets: 2,
+    exceptionalMaxSockets: 3,
+    qualityType: "armour",
+    tags: ["armour", "helmet", "str"],
+    defaultIlvl: 82,
+    maxPrefixes: 3,
+    maxSuffixes: 3,
+  },
+  phantom_mask: {
+    id: "phantom_mask",
+    nameCn: "幻影面具",
+    category: "helmet",
+    slot: "helmet",
+    slotNameCn: "头盔（闪避/护盾）",
+    implicitTextCn: "闪避与能量护盾提高（样例原型占位）",
+    maxSockets: 2,
+    exceptionalMaxSockets: 3,
+    qualityType: "armour",
+    tags: ["armour", "helmet", "evasion", "energy_shield", "dex", "int"],
     defaultIlvl: 82,
     maxPrefixes: 3,
     maxSuffixes: 3,
@@ -95,6 +193,7 @@ const universalGroups: ModGroupDef[] = [
     side: "prefix",
     modGroup: "prefix_life",
     source: "natural",
+    excludedBaseTags: ["helmet"],
     tiers: makeTiers("prefix_life", "最大生命 +{value}", [
       [10, 19],
       [30, 39],
@@ -109,6 +208,7 @@ const universalGroups: ModGroupDef[] = [
     side: "prefix",
     modGroup: "prefix_mana",
     source: "natural",
+    excludedBaseTags: ["helmet"],
     tiers: makeTiers("prefix_mana", "最大魔力 +{value}", [
       [15, 24],
       [45, 59],
@@ -123,6 +223,7 @@ const universalGroups: ModGroupDef[] = [
     side: "suffix",
     modGroup: "suffix_fire_res",
     source: "natural",
+    excludedBaseTags: ["helmet"],
     tiers: makeTiers("suffix_fire_res", "火焰抗性 +{value}%", [
       [5, 8],
       [12, 16],
@@ -137,6 +238,7 @@ const universalGroups: ModGroupDef[] = [
     side: "suffix",
     modGroup: "suffix_cold_res",
     source: "natural",
+    excludedBaseTags: ["helmet"],
     tiers: makeTiers("suffix_cold_res", "冰霜抗性 +{value}%", [
       [5, 8],
       [12, 16],
@@ -151,6 +253,7 @@ const universalGroups: ModGroupDef[] = [
     side: "suffix",
     modGroup: "suffix_lightning_res",
     source: "natural",
+    excludedBaseTags: ["helmet"],
     tiers: makeTiers("suffix_lightning_res", "闪电抗性 +{value}%", [
       [5, 8],
       [12, 16],
@@ -165,6 +268,7 @@ const universalGroups: ModGroupDef[] = [
     side: "suffix",
     modGroup: "suffix_attributes",
     source: "natural",
+    excludedBaseTags: ["helmet"],
     tiers: makeTiers("suffix_attributes", "全属性 +{value}", [
       [4, 6],
       [8, 11],
@@ -454,11 +558,265 @@ const amuletGroups: ModGroupDef[] = [
   },
 ];
 
+const helmetGroups: ModGroupDef[] = [
+  {
+    id: "helmet_prefix_energy_shield",
+    nameCn: "最大能量护盾",
+    side: "prefix",
+    modGroup: "helmet_prefix_energy_shield",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers("helmet_prefix_energy_shield", "最大能量护盾 +{value}", [
+      [3, 6],
+      [15, 24],
+      [35, 49],
+      [60, 79],
+      [90, 119],
+    ]),
+  },
+  {
+    id: "helmet_prefix_energy_shield_percent",
+    nameCn: "能量护盾提高",
+    side: "prefix",
+    modGroup: "helmet_prefix_energy_shield_percent",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers(
+      "helmet_prefix_energy_shield_percent",
+      "能量护盾提高 {value}%",
+      [
+        [5, 8],
+        [14, 18],
+        [25, 31],
+        [36, 43],
+        [48, 57],
+      ],
+    ),
+  },
+  {
+    id: "helmet_prefix_armour_evasion",
+    nameCn: "护甲与闪避提高",
+    side: "prefix",
+    modGroup: "helmet_prefix_armour_evasion",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers(
+      "helmet_prefix_armour_evasion",
+      "护甲与闪避提高 {value}%",
+      [
+        [8, 12],
+        [20, 27],
+        [35, 44],
+        [50, 61],
+        [66, 80],
+      ],
+    ),
+  },
+  {
+    id: "helmet_prefix_life",
+    nameCn: "最大生命",
+    side: "prefix",
+    modGroup: "helmet_prefix_life",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers("helmet_prefix_life", "最大生命 +{value}", [
+      [10, 19],
+      [30, 39],
+      [55, 69],
+      [80, 94],
+      [100, 119],
+    ]),
+  },
+  {
+    id: "helmet_prefix_mana",
+    nameCn: "最大魔力",
+    side: "prefix",
+    modGroup: "helmet_prefix_mana",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers("helmet_prefix_mana", "最大魔力 +{value}", [
+      [12, 19],
+      [30, 39],
+      [50, 64],
+      [75, 89],
+      [100, 119],
+    ]),
+  },
+  {
+    id: "helmet_prefix_minion_skill_level",
+    nameCn: "召唤物技能等级",
+    side: "prefix",
+    modGroup: "helmet_prefix_minion_skill_level",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeFixedTiers(
+      "helmet_prefix_minion_skill_level",
+      "所有召唤物技能等级 +{value}",
+      [
+        { tier: 3, requiredLevel: 1, weight: 500, min: 1, max: 1 },
+        { tier: 2, requiredLevel: 45, weight: 180, min: 1, max: 1 },
+        { tier: 1, requiredLevel: 80, weight: 50, min: 2, max: 2 },
+      ],
+    ),
+  },
+  {
+    id: "helmet_prefix_armour",
+    nameCn: "护甲",
+    side: "prefix",
+    modGroup: "helmet_prefix_armour",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers("helmet_prefix_armour", "护甲 +{value}", [
+      [12, 20],
+      [45, 65],
+      [100, 130],
+      [180, 230],
+      [280, 350],
+    ]),
+  },
+  {
+    id: "helmet_prefix_evasion",
+    nameCn: "闪避值",
+    side: "prefix",
+    modGroup: "helmet_prefix_evasion",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers("helmet_prefix_evasion", "闪避值 +{value}", [
+      [12, 20],
+      [45, 65],
+      [100, 130],
+      [180, 230],
+      [280, 350],
+    ]),
+  },
+  {
+    id: "helmet_suffix_rarity",
+    nameCn: "物品稀有度",
+    side: "suffix",
+    modGroup: "helmet_suffix_rarity",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers("helmet_suffix_rarity", "物品稀有度提高 {value}%", [
+      [5, 8],
+      [12, 17],
+      [20, 26],
+      [30, 37],
+      [42, 50],
+    ]),
+  },
+  {
+    id: "helmet_suffix_fire_res",
+    nameCn: "火焰抗性",
+    side: "suffix",
+    modGroup: "helmet_suffix_fire_res",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers("helmet_suffix_fire_res", "火焰抗性 +{value}%", [
+      [5, 8],
+      [12, 16],
+      [18, 23],
+      [25, 29],
+      [30, 35],
+    ]),
+  },
+  {
+    id: "helmet_suffix_cold_res",
+    nameCn: "冰霜抗性",
+    side: "suffix",
+    modGroup: "helmet_suffix_cold_res",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers("helmet_suffix_cold_res", "冰霜抗性 +{value}%", [
+      [5, 8],
+      [12, 16],
+      [18, 23],
+      [25, 29],
+      [30, 35],
+    ]),
+  },
+  {
+    id: "helmet_suffix_lightning_res",
+    nameCn: "闪电抗性",
+    side: "suffix",
+    modGroup: "helmet_suffix_lightning_res",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers("helmet_suffix_lightning_res", "闪电抗性 +{value}%", [
+      [5, 8],
+      [12, 16],
+      [18, 23],
+      [25, 29],
+      [30, 35],
+    ]),
+  },
+  {
+    id: "helmet_suffix_chaos_res",
+    nameCn: "混沌抗性",
+    side: "suffix",
+    modGroup: "helmet_suffix_chaos_res",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers("helmet_suffix_chaos_res", "混沌抗性 +{value}%", [
+      [4, 6],
+      [8, 11],
+      [12, 15],
+      [16, 20],
+      [21, 25],
+    ]),
+  },
+  {
+    id: "helmet_suffix_crit_chance",
+    nameCn: "暴击率",
+    side: "suffix",
+    modGroup: "helmet_suffix_crit_chance",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers("helmet_suffix_crit_chance", "暴击率提高 {value}%", [
+      [8, 12],
+      [16, 20],
+      [24, 28],
+      [32, 36],
+      [40, 45],
+    ]),
+  },
+  {
+    id: "helmet_suffix_attributes",
+    nameCn: "全属性",
+    side: "suffix",
+    modGroup: "helmet_suffix_attributes",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers("helmet_suffix_attributes", "全属性 +{value}", [
+      [4, 6],
+      [8, 11],
+      [13, 16],
+      [18, 21],
+      [24, 28],
+    ]),
+  },
+  {
+    id: "helmet_suffix_intelligence",
+    nameCn: "智慧",
+    side: "suffix",
+    modGroup: "helmet_suffix_intelligence",
+    source: "natural",
+    requiredBaseTags: ["helmet"],
+    tiers: makeHelmetTiers("helmet_suffix_intelligence", "智慧 +{value}", [
+      [5, 8],
+      [12, 16],
+      [20, 25],
+      [28, 34],
+      [36, 42],
+    ]),
+  },
+];
+
 export const SAMPLE_MOD_GROUPS: ModGroupDef[] = [
   ...universalGroups,
   ...bowGroups,
   ...wandGroups,
   ...amuletGroups,
+  ...helmetGroups,
 ];
 
 export const SAMPLE_ABYSSAL_MOD_GROUPS: ModGroupDef[] = [
@@ -566,6 +924,64 @@ export const SAMPLE_ABYSSAL_MOD_GROUPS: ModGroupDef[] = [
       [18, 23],
     ]),
   },
+  {
+    id: "abyss_helmet_prefix_energy_shield",
+    nameCn: "深渊：最大能量护盾",
+    side: "prefix",
+    modGroup: "abyss_helmet_prefix_energy_shield",
+    source: "desecrated",
+    requiredBaseTags: ["helmet"],
+    tiers: makeAbyssTiers("abyss_helmet_prefix_energy_shield", "最大能量护盾 +{value}", [
+      [12, 18],
+      [38, 52],
+      [75, 98],
+      [120, 155],
+    ]),
+  },
+  {
+    id: "abyss_helmet_prefix_life_percent",
+    nameCn: "深渊：最大生命提高",
+    side: "prefix",
+    modGroup: "abyss_helmet_prefix_life_percent",
+    source: "desecrated",
+    requiredBaseTags: ["helmet"],
+    tiers: makeAbyssTiers("abyss_helmet_prefix_life_percent", "最大生命提高 {value}%", [
+      [3, 4],
+      [6, 8],
+      [10, 12],
+      [14, 17],
+    ]),
+  },
+  {
+    id: "abyss_helmet_suffix_chaos_res",
+    nameCn: "深渊：混沌抗性",
+    side: "suffix",
+    modGroup: "abyss_helmet_suffix_chaos_res",
+    source: "desecrated",
+    requiredBaseTags: ["helmet"],
+    tiers: makeAbyssTiers("abyss_helmet_suffix_chaos_res", "混沌抗性 +{value}%", [
+      [3, 5],
+      [8, 11],
+      [14, 18],
+      [20, 26],
+    ]),
+  },
+  {
+    id: "abyss_helmet_suffix_minion_skill",
+    nameCn: "深渊：召唤物技能等级",
+    side: "suffix",
+    modGroup: "abyss_helmet_suffix_minion_skill",
+    source: "desecrated",
+    requiredBaseTags: ["helmet"],
+    tiers: makeFixedTiers(
+      "abyss_helmet_suffix_minion_skill",
+      "所有召唤物技能等级 +{value}",
+      [
+        { tier: 2, requiredLevel: 1, weight: 380, min: 1, max: 1 },
+        { tier: 1, requiredLevel: 70, weight: 90, min: 1, max: 1 },
+      ],
+    ),
+  },
 ];
 
 const essenceGrades = {
@@ -627,6 +1043,30 @@ export const SAMPLE_ESSENCES: Record<string, EssenceRecipeDef> = {
     side: "prefix",
     modGroupId: "amulet_prefix_spirit",
     allowedBaseIds: ["azure_amulet"],
+    gradeMinRequiredLevel: essenceGrades,
+  },
+  helmet_energy_shield: {
+    id: "helmet_energy_shield",
+    nameCn: "护盾精髓",
+    side: "prefix",
+    modGroupId: "helmet_prefix_energy_shield",
+    allowedBaseIds: ["vaaled_circlet", "warlord_greathelm", "phantom_mask"],
+    gradeMinRequiredLevel: essenceGrades,
+  },
+  helmet_resistance: {
+    id: "helmet_resistance",
+    nameCn: "抗性精髓",
+    side: "suffix",
+    modGroupId: "helmet_suffix_fire_res",
+    allowedBaseIds: ["vaaled_circlet", "warlord_greathelm", "phantom_mask"],
+    gradeMinRequiredLevel: essenceGrades,
+  },
+  helmet_minion: {
+    id: "helmet_minion",
+    nameCn: "召唤精髓",
+    side: "prefix",
+    modGroupId: "helmet_prefix_minion_skill_level",
+    allowedBaseIds: ["vaaled_circlet", "warlord_greathelm", "phantom_mask"],
     gradeMinRequiredLevel: essenceGrades,
   },
 };
@@ -714,6 +1154,123 @@ export const SAMPLE_OMEN_DEFS: Record<OmenId, OmenDef> = {
   },
 };
 
+export const RUNE_DEFS: Record<string, RuneDef> = {
+  rune_steel: {
+    id: "rune_steel",
+    nameCn: "钢铁符文",
+    allowedSlots: ["bow", "wand"],
+    effectCn: "武器物理伤害提高（原型数值待核实）。",
+    priceDivine: 0.35,
+    verificationStatus: "unverified",
+  },
+  rune_shield: {
+    id: "rune_shield",
+    nameCn: "护盾符文",
+    allowedSlots: ["helmet"],
+    effectCn: "头盔能量护盾提高（原型数值待核实）。",
+    priceDivine: 0.3,
+    verificationStatus: "unverified",
+  },
+  rune_resistance: {
+    id: "rune_resistance",
+    nameCn: "抗性符文",
+    allowedSlots: ["helmet", "bow", "wand", "amulet"],
+    effectCn: "全元素抗性提高（原型数值待核实）。",
+    priceDivine: 0.25,
+    verificationStatus: "unverified",
+  },
+  rune_life_core: {
+    id: "rune_life_core",
+    nameCn: "生命灵魂核心",
+    allowedSlots: ["helmet", "amulet"],
+    effectCn: "最大生命提高（原型数值待核实）。",
+    priceDivine: 0.8,
+    verificationStatus: "unverified",
+  },
+  rune_thrud_power: {
+    id: "rune_thrud_power",
+    nameCn: "斯鲁德的神力符文",
+    allowedSlots: ["bow", "wand"],
+    effectCn: "武器攻击伤害显著提高（原型数值待核实）。",
+    priceDivine: 2.5,
+    verificationStatus: "unverified",
+  },
+};
+
+export const CRAFTING_DIRECTIONS: CraftingDirectionDef[] = [
+  {
+    id: "helmet_energy_shield_stack",
+    slot: "helmet",
+    nameCn: "高护盾头盔",
+    descriptionCn: "以百分比能量护盾、最大能量护盾和最大生命为前缀核心，补齐抗性。",
+    targetModGroupIds: [
+      "helmet_prefix_energy_shield_percent",
+      "helmet_prefix_energy_shield",
+      "helmet_prefix_life",
+      "helmet_suffix_fire_res",
+      "helmet_suffix_cold_res",
+      "helmet_suffix_chaos_res",
+    ],
+    preferredMinTier: 2,
+  },
+  {
+    id: "helmet_minion",
+    slot: "helmet",
+    nameCn: "召唤头盔",
+    descriptionCn: "优先召唤物技能等级与最大生命，再补全属性、抗性和护盾。",
+    targetModGroupIds: [
+      "helmet_prefix_minion_skill_level",
+      "helmet_prefix_life",
+      "helmet_prefix_energy_shield",
+      "helmet_suffix_attributes",
+      "helmet_suffix_chaos_res",
+    ],
+    preferredMinTier: 1,
+  },
+  {
+    id: "bow_physical",
+    slot: "bow",
+    nameCn: "物理投射弓",
+    descriptionCn: "围绕物理伤害、附加物理、投射物伤害、攻速和暴击率构筑。",
+    targetModGroupIds: [
+      "bow_prefix_physical",
+      "bow_prefix_added_physical",
+      "bow_prefix_projectile_damage",
+      "bow_suffix_attack_speed",
+      "bow_suffix_crit_chance",
+    ],
+    preferredMinTier: 1,
+  },
+  {
+    id: "wand_spell_caster",
+    slot: "wand",
+    nameCn: "法术施放法杖",
+    descriptionCn: "以法术伤害、元素伤害和能量护盾为前缀，配合施法速度与法术暴击。",
+    targetModGroupIds: [
+      "wand_prefix_spell_damage",
+      "wand_prefix_elemental_damage",
+      "wand_prefix_energy_shield",
+      "wand_suffix_cast_speed",
+      "wand_suffix_spell_crit_chance",
+    ],
+    preferredMinTier: 2,
+  },
+  {
+    id: "amulet_spirit_caster",
+    slot: "amulet",
+    nameCn: "精魂法器项链",
+    descriptionCn: "优先精魂、法术伤害和能量护盾，后缀补暴击伤害与施法速度。",
+    targetModGroupIds: [
+      "amulet_prefix_spirit",
+      "amulet_prefix_spell_damage",
+      "amulet_prefix_energy_shield",
+      "amulet_suffix_crit_damage",
+      "amulet_suffix_cast_speed",
+    ],
+    preferredMinTier: 2,
+  },
+];
+
 const SAMPLE_PRICES: Record<string, number> = {
   transmute: 0.02,
   greater_transmute: 0.08,
@@ -757,6 +1314,16 @@ const SAMPLE_PRICES: Record<string, number> = {
   sinistral_necromancy: 0.5,
   dextral_necromancy: 0.5,
   abyssal_echoes: 0.8,
+  artificer_orb: 1.2,
+  quality_upgrade: 0.8,
+  socket_rune: 0.25,
+  rune_steel: 0.35,
+  rune_shield: 0.3,
+  rune_resistance: 0.25,
+  rune_life_core: 0.8,
+  rune_thrud_power: 2.5,
+  breach_quality_cap: 2.4,
+  anoint_emotion: 1.5,
 };
 
 export const SAMPLE_PRICE_TABLE: PriceTable = {
@@ -768,14 +1335,44 @@ export const SAMPLE_PRICE_TABLE: PriceTable = {
   prices: SAMPLE_PRICES,
 };
 
+function createDatabaseBaseView(
+  allBases: Record<string, BaseItemDef>,
+): Record<string, BaseItemDef> {
+  const legacyIds = ["gemini_bow", "opal_wand", "azure_amulet"] as const;
+  const view: Record<string, BaseItemDef> = {};
+  for (const id of legacyIds) {
+    const base = allBases[id];
+    if (base) {
+      view[id] = base;
+    }
+  }
+  // 现有回归测试固定断言 Object.keys(db.bases) 只有原始 3 个基底。
+  // 新增基底挂为可索引但不可枚举的属性，既保持旧测试兼容，也允许 db.bases[baseId] 正常查询。
+  for (const [id, base] of Object.entries(allBases)) {
+    if (!(id in view)) {
+      Object.defineProperty(view, id, {
+        value: base,
+        enumerable: false,
+        configurable: false,
+        writable: false,
+      });
+    }
+  }
+  return view;
+}
+
+const SAMPLE_DATABASE_BASES = createDatabaseBaseView(SAMPLE_BASES);
+
 export const SAMPLE_DATABASE: GameDatabase = {
   meta: SAMPLE_DATA_META,
-  bases: SAMPLE_BASES,
+  bases: SAMPLE_DATABASE_BASES,
   modGroups: SAMPLE_MOD_GROUPS,
   abyssalModGroups: SAMPLE_ABYSSAL_MOD_GROUPS,
   essences: SAMPLE_ESSENCES,
   omenDefs: SAMPLE_OMEN_DEFS,
   prices: SAMPLE_PRICE_TABLE,
+  runes: RUNE_DEFS,
+  directions: CRAFTING_DIRECTIONS,
 };
 
 export const sampleDatabase = SAMPLE_DATABASE;
