@@ -12,6 +12,7 @@ import {
   MOD_SOURCE_CLASSES,
   MOD_SOURCE_LABELS,
   SAMPLE_DB,
+  SLOT_GROUPS,
   SLOT_OPTIONS,
   formatModRange,
   formatModText,
@@ -34,6 +35,7 @@ interface ItemPanelProps {
   onDirectionChange: (id: string | null) => void;
   onToggleCustomMod: (id: string) => void;
   onClearCustomMods: () => void;
+  onOpenImport: () => void;
 }
 
 interface ModListProps {
@@ -119,6 +121,7 @@ export function ItemPanel({
   onDirectionChange,
   onToggleCustomMod,
   onClearCustomMods,
+  onOpenImport,
 }: ItemPanelProps) {
   const maxSockets = config.exceptional
     ? base.exceptionalMaxSockets
@@ -148,24 +151,38 @@ export function ItemPanel({
             <span className="eyebrow">BASE &amp; TARGET</span>
             <h2>底材配置</h2>
           </div>
-          <span className="panel-note">切换底材或物等会重置模拟</span>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={onOpenImport}
+            title="从游戏内 Ctrl+Alt+C 剪贴板导入"
+          >
+            📋 粘贴游戏装备
+          </button>
         </div>
 
-        <div className="slot-tabs" role="tablist" aria-label="装备部位">
-          {SLOT_OPTIONS.map((option) => (
-            <button
-              key={option.slot}
-              type="button"
-              role="tab"
-              aria-selected={config.slot === option.slot}
-              className={`slot-tab ${config.slot === option.slot ? "active" : ""}`}
-              onClick={() => onConfigChange({ slot: option.slot })}
-            >
-              <span className="slot-glyph" aria-hidden="true">
-                {option.glyph}
-              </span>
-              {option.labelCn}
-            </button>
+        <div className="slot-groups" role="tablist" aria-label="装备部位">
+          {SLOT_GROUPS.map((group) => (
+            <div key={group.id} className="slot-group-row">
+              <span className="slot-group-label">{group.labelCn}</span>
+              <div className="slot-tabs">
+                {SLOT_OPTIONS.filter((opt) => opt.group === group.id).map((option) => (
+                  <button
+                    key={option.slot}
+                    type="button"
+                    role="tab"
+                    aria-selected={config.slot === option.slot}
+                    className={`slot-tab ${config.slot === option.slot ? "active" : ""}`}
+                    onClick={() => onConfigChange({ slot: option.slot })}
+                  >
+                    <span className="slot-glyph" aria-hidden="true">
+                      {option.glyph}
+                    </span>
+                    {option.labelCn}
+                  </button>
+                ))}
+              </div>
+            </div>
           ))}
         </div>
 

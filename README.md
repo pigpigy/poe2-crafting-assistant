@@ -1,8 +1,31 @@
-# POE2 稀有装备制作助手 — 项目规划
+# POE2 稀有装备制作助手（流放之路2 降临 · 国服 1.0.1）
 
-> 状态：规划阶段（v0.1 草案）
-> 目标游戏：流放之路2 降临（Path of Exile 2）
-> 本文档用于立项、对齐需求、列出待收集资料与待确认问题。标注「⚠️待核实」的内容需要以当前赛季实测/官方数据为准。
+> 状态：可本地试用的 **v0.2 原型**（覆盖 11 个主流装备部位、18 个底材、`Ctrl+Alt+C` 装备导入、神圣石/崇高石手工物价表与三栏可视化模拟做装台）
+> 数据基线：`1.0.1 正式版本` · 主服务器：国服（腾讯） · 计价基准：**神圣石**
+> ⚠️ 注意：当前内置词缀权重与价格表为原型演示数据（`unverified`），待 M1 接入 `poe2db.tw/cn` 全量清洗数据后替换。部分游戏机制参考资料来自 PoE2DB（CC BY-NC-SA 3.0）。
+
+---
+
+## 🚀 快速本地试用（Windows / macOS）
+
+前置环境：**Node.js 20+** 与 **pnpm**（若无 pnpm，可执行 `npm install -g pnpm`）。
+
+```bash
+# 1. 克隆仓库并进入目录
+git clone https://github.com/pigpigy/poe2-crafting-assistant.git
+cd poe2-crafting-assistant
+
+# 2. 安装依赖
+pnpm install
+
+# 3. 启动可视化模拟做装工坊（浏览器打开 http://127.0.0.1:5173 ）
+pnpm dev
+```
+
+其他常用命令：
+- `pnpm sim`：命令行交互式模拟做装台（`pnpm --filter @poe2/engine sim --scenario all` 可回放 3 个实战场景）
+- `pnpm test`：运行全部单元测试与精确概率 vs 蒙特卡洛对拍测试
+- `pnpm typecheck`：全仓 TypeScript 类型检查
 
 ---
 

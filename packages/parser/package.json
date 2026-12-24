@@ -1,0 +1,14 @@
+{
+  "name": "@poe2/parser",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@poe2/engine": "workspace:*"
+  }
+}

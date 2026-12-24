@@ -20,10 +20,14 @@ import {
   type ItemState,
   type ModGroupDef,
   type OmenId,
+  type PriceTable,
 } from "@poe2/engine";
+import type { ParseItemResult } from "@poe2/parser";
 import { ActionsPanel, HinekoraPanel, SoulWellPanel } from "./components/ActionsPanel";
 import { DetailsPanel } from "./components/DetailsPanel";
+import { ImportItemModal } from "./components/ImportItemModal";
 import { ItemPanel } from "./components/ItemPanel";
+import { PriceSettingsModal } from "./components/PriceSettingsModal";
 import { TopBar } from "./components/TopBar";
 import {
   formatDivine,
@@ -31,17 +35,23 @@ import {
   getBasesForSlot,
   getErrorMessage,
   hashSeed,
+  loadStoredPriceOverrides,
+  loadStoredRates,
   randomSeed,
+  saveStoredPriceOverrides,
+  saveStoredRates,
   summarizeOutcome,
   type ActionCategoryFilter,
   type BaseConfig,
+  type CurrencyDisplayMode,
+  type CurrencyRates,
   type HistorySnapshot,
   type LockedPreview,
   type StatusMessage,
 } from "./helpers";
 
 const SAMPLE_DB = SAMPLE_DATABASE;
-const DEFAULT_PRICES = SAMPLE_PRICE_TABLE;
+const activePrices = SAMPLE_PRICE_TABLE;
 
 const INITIAL_CONFIG: BaseConfig = {
   slot: "helmet",
@@ -114,6 +124,24 @@ export default function App() {
     null,
   );
   const [desecrationRerolled, setDesecrationRerolled] = useState(false);
+  const [currencyMode, setCurrencyMode] = useState<CurrencyDisplayMode>("divine");
+  const [rates, setRates] = useState<CurrencyRates>(() => loadStoredRates());
+  const [priceOverrides, setPriceOverrides] = useState<Record<string, number>>(() =>
+    loadStoredPriceOverrides(),
+  );
+  const [importOpen, setImportOpen] = useState(false);
+  const [pricesOpen, setPricesOpen] = useState(false);
+
+  const activePrices: PriceTable = useMemo(
+    () => ({
+      ...activePrices,
+      prices: {
+        ...activePrices.prices,
+        ...priceOverrides,
+      },
+    }),
+    [priceOverrides],
+  );
 
   const currentSnapshot = snapshots[currentIndex] ?? snapshots[0]!;
   const item = currentSnapshot.item;
@@ -174,9 +202,9 @@ export default function App() {
           customModGroupIds: validCustomModGroupIds,
         },
         SAMPLE_DB,
-        DEFAULT_PRICES,
+        activePrices,
       ),
-    [item, omens, directionId, validCustomModGroupIds],
+    [item, omens, directionId, validCustomModGroupIds, activePrices],
   );
   const available = actionResult.available;
   const unavailable = actionResult.unavailable;
@@ -253,7 +281,7 @@ export default function App() {
         omens,
         mulberry32(seed),
         SAMPLE_DB,
-        DEFAULT_PRICES,
+        activePrices,
       );
       return {
         candidates: outcome.desecrationCandidates ?? [],
@@ -400,7 +428,7 @@ export default function App() {
         omens,
         mulberry32(seed),
         SAMPLE_DB,
-        DEFAULT_PRICES,
+        activePrices,
       );
       const nextSnapshot: HistorySnapshot = {
         id: `step-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -506,7 +534,7 @@ export default function App() {
         omens,
         mulberry32(1),
         SAMPLE_DB,
-        DEFAULT_PRICES,
+        activePrices,
       );
       setLockedPreview({ cardId: card.id, action, outcome });
       setSelectedCardId(card.id);
@@ -612,6 +640,56 @@ export default function App() {
     setLockedPreview(null);
   }
 
+  function handleImportItem(result: ParseItemResult) {
+    if (!result.ok || !result.item) return;
+    const imported = result.item;
+    const importedBase = SAMPLE_BASES[imported.baseId];
+    if (importedBase) {
+      setConfig({
+        slot: importedBase.slot,
+        baseId: importedBase.id,
+        ilvl: imported.ilvl,
+        sockets: imported.sockets,
+        exceptional: imported.exceptional,
+      });
+    }
+    const snap: HistorySnapshot = {
+      id: `import-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      kind: "initial",
+      label: `剪贴板导入：${importedBase?.nameCn ?? imported.baseId}`,
+      item: imported,
+      omens: {},
+      stepCostDivine: 0,
+      createdAt: new Date().toISOString(),
+    };
+    setSnapshots([snap]);
+    setCurrentIndex(0);
+    setLockedPreview(null);
+    setDesecrationRerolled(false);
+    setStatus({
+      kind: result.confidence === "full" ? "success" : "info",
+      text: `已导入「${importedBase?.nameCn ?? imported.baseId}」，识别 ${result.matchedMods.length} 条词缀${
+        result.unmatchedLines.length > 0
+          ? `（另有 ${result.unmatchedLines.length} 条未匹配）`
+          : ""
+      }。`,
+    });
+  }
+
+  function handleSavePrices(
+    nextRates: CurrencyRates,
+    nextOverrides: Record<string, number>,
+  ) {
+    setRates(nextRates);
+    setPriceOverrides(nextOverrides);
+    saveStoredRates(nextRates);
+    saveStoredPriceOverrides(nextOverrides);
+    setStatus({
+      kind: "success",
+      text: "已更新国服物价与汇率配置，全部单步与期望花费已重算。",
+    });
+  }
+
   function handleAnointNotableChange(value: string) {
     setAnointNotable(value);
     if (lockedPreview) {
@@ -626,6 +704,12 @@ export default function App() {
         currentStep={currentIndex}
         totalSteps={snapshots.length - 1}
         canUndo={currentIndex > 0}
+        currencyMode={currencyMode}
+        rates={rates}
+        overrideCount={Object.keys(priceOverrides).length}
+        onCurrencyModeChange={setCurrencyMode}
+        onOpenImport={() => setImportOpen(true)}
+        onOpenPrices={() => setPricesOpen(true)}
         onUndo={handleUndo}
         onReset={handleResetBase}
       />
@@ -669,6 +753,7 @@ export default function App() {
               onDirectionChange={handleDirectionChange}
               onToggleCustomMod={handleToggleCustomMod}
               onClearCustomMods={handleClearCustomMods}
+              onOpenImport={() => setImportOpen(true)}
             />
           </aside>
 
@@ -748,6 +833,19 @@ export default function App() {
           不读取游戏内存，不模拟按键；所有制作操作请在游戏内手动完成。
         </span>
       </footer>
+
+      <ImportItemModal
+        open={importOpen}
+        onClose={() => setImportOpen(false)}
+        onImport={handleImportItem}
+      />
+      <PriceSettingsModal
+        open={pricesOpen}
+        rates={rates}
+        overrides={priceOverrides}
+        onClose={() => setPricesOpen(false)}
+        onSave={handleSavePrices}
+      />
     </div>
   );
 }

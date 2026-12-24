@@ -6,6 +6,7 @@ import { defineConfig, type Plugin } from "vite";
 
 const rootDir = dirname(fileURLToPath(import.meta.url));
 const engineEntry = resolve(rootDir, "../../packages/engine/src/index.ts");
+const parserEntry = resolve(rootDir, "../../packages/parser/src/index.ts");
 
 function resolveEngineTsImports(): Plugin {
   return {
@@ -26,6 +27,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@poe2/engine": engineEntry,
+      "@poe2/parser": parserEntry,
     },
   },
   server: {

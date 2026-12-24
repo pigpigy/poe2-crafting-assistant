@@ -74,12 +74,107 @@ export const SLOT_OPTIONS: ReadonlyArray<{
   slot: EquipmentSlot;
   labelCn: string;
   glyph: string;
+  group: "armour" | "jewelry" | "weapon";
 }> = [
-  { slot: "helmet", labelCn: "头盔", glyph: "◈" },
-  { slot: "bow", labelCn: "弓", glyph: "➶" },
-  { slot: "wand", labelCn: "法杖", glyph: "✦" },
-  { slot: "amulet", labelCn: "项链", glyph: "◉" },
+  { slot: "helmet", labelCn: "头盔", glyph: "◈", group: "armour" },
+  { slot: "body_armour", labelCn: "胸甲", glyph: "❖", group: "armour" },
+  { slot: "gloves", labelCn: "手套", glyph: "✥", group: "armour" },
+  { slot: "boots", labelCn: "鞋子", glyph: "⚑", group: "armour" },
+  { slot: "shield", labelCn: "盾/法器", glyph: "⛨", group: "armour" },
+  { slot: "amulet", labelCn: "项链", glyph: "◉", group: "jewelry" },
+  { slot: "ring", labelCn: "戒指", glyph: "◎", group: "jewelry" },
+  { slot: "belt", labelCn: "腰带", glyph: "▬", group: "jewelry" },
+  { slot: "bow", labelCn: "弓", glyph: "➶", group: "weapon" },
+  { slot: "wand", labelCn: "法杖", glyph: "✦", group: "weapon" },
+  { slot: "two_hand_sword", labelCn: "双手剑", glyph: "⚔", group: "weapon" },
 ];
+
+export const SLOT_GROUPS: ReadonlyArray<{
+  id: "armour" | "jewelry" | "weapon";
+  labelCn: string;
+}> = [
+  { id: "armour", labelCn: "防具" },
+  { id: "jewelry", labelCn: "饰品" },
+  { id: "weapon", labelCn: "武器" },
+];
+
+export type CurrencyDisplayMode = "divine" | "exalted" | "both";
+
+export interface CurrencyRates {
+  exaltedPerDivine: number;
+  chaosPerDivine: number;
+}
+
+export const DEFAULT_CURRENCY_RATES: CurrencyRates = {
+  exaltedPerDivine: 120,
+  chaosPerDivine: 60,
+};
+
+const STORAGE_RATES_KEY = "poe2_craft_rates_1.0.1";
+const STORAGE_PRICES_KEY = "poe2_craft_prices_1.0.1";
+
+export function loadStoredRates(): CurrencyRates {
+  try {
+    const raw = globalThis.localStorage?.getItem(STORAGE_RATES_KEY);
+    if (!raw) return DEFAULT_CURRENCY_RATES;
+    const parsed = JSON.parse(raw) as Partial<CurrencyRates>;
+    const ex = Number(parsed.exaltedPerDivine);
+    const ch = Number(parsed.chaosPerDivine);
+    return {
+      exaltedPerDivine: Number.isFinite(ex) && ex > 0 ? ex : DEFAULT_CURRENCY_RATES.exaltedPerDivine,
+      chaosPerDivine: Number.isFinite(ch) && ch > 0 ? ch : DEFAULT_CURRENCY_RATES.chaosPerDivine,
+    };
+  } catch {
+    return DEFAULT_CURRENCY_RATES;
+  }
+}
+
+export function saveStoredRates(rates: CurrencyRates): void {
+  try {
+    globalThis.localStorage?.setItem(STORAGE_RATES_KEY, JSON.stringify(rates));
+  } catch {
+    // 忽略受限环境存储异常
+  }
+}
+
+export function loadStoredPriceOverrides(): Record<string, number> {
+  try {
+    const raw = globalThis.localStorage?.getItem(STORAGE_PRICES_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const clean: Record<string, number> = {};
+    for (const [key, val] of Object.entries(parsed)) {
+      const num = Number(val);
+      if (Number.isFinite(num) && num >= 0) {
+        clean[key] = num;
+      }
+    }
+    return clean;
+  } catch {
+    return {};
+  }
+}
+
+export function saveStoredPriceOverrides(overrides: Record<string, number>): void {
+  try {
+    globalThis.localStorage?.setItem(STORAGE_PRICES_KEY, JSON.stringify(overrides));
+  } catch {
+    // 忽略受限环境存储异常
+  }
+}
+
+export function formatCurrencyAmount(
+  divineAmount: number,
+  mode: CurrencyDisplayMode,
+  rates: CurrencyRates,
+): string {
+  if (!Number.isFinite(divineAmount)) return "∞";
+  const d = Number(divineAmount.toFixed(2));
+  const ex = Number((divineAmount * rates.exaltedPerDivine).toFixed(1));
+  if (mode === "divine") return `${d} D`;
+  if (mode === "exalted") return `${ex} 崇高`;
+  return `${d} D (${ex} 崇高)`;
+}
 
 export const ACTION_CATEGORY_TABS: ReadonlyArray<{
   id: ActionCategoryFilter;

@@ -2,7 +2,18 @@
 export type ItemRarity = "normal" | "magic" | "rare";
 
 /** 当前引擎支持查询与适配的装备部位。 */
-export type EquipmentSlot = "helmet" | "bow" | "wand" | "amulet";
+export type EquipmentSlot =
+  | "helmet"
+  | "body_armour"
+  | "gloves"
+  | "boots"
+  | "shield"
+  | "amulet"
+  | "ring"
+  | "belt"
+  | "bow"
+  | "wand"
+  | "two_hand_sword";
 
 /** 词缀侧别。 */
 export type AffixSide = "prefix" | "suffix";

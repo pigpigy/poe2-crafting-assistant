@@ -422,4 +422,48 @@ describe("阶段 A：头盔、收尾工艺与智能推荐", () => {
     expect(fractureCard?.available).toBe(true);
     expect(fractureCard?.guide.riskLevel).toBe("irreversible");
   });
+
+  it("全 11 部位冒烟测试：每个底材都能启动制作且每个部位都有预设方向", () => {
+    const bases = Object.values(SAMPLE_BASES);
+    expect(new Set(bases.map((base) => base.slot))).toEqual(
+      new Set([
+        "helmet",
+        "body_armour",
+        "gloves",
+        "boots",
+        "shield",
+        "amulet",
+        "ring",
+        "belt",
+        "bow",
+        "wand",
+        "two_hand_sword",
+      ]),
+    );
+
+    bases.forEach((base, index) => {
+      const direction = CRAFTING_DIRECTIONS.find((entry) => entry.slot === base.slot);
+      expect(direction).toBeDefined();
+
+      const item = createInitialItem(base.id, { ilvl: base.defaultIlvl }, db);
+      const actions = getAvailableActions(
+        item,
+        {},
+        { directionId: direction!.id },
+        db,
+        prices,
+      );
+      expect(actions.available.length).toBeGreaterThan(0);
+
+      const outcome = applyAction(
+        item,
+        actions.available[0]!.action,
+        {},
+        mulberry32(index + 1),
+        db,
+        prices,
+      );
+      expect(outcome.item.history).toHaveLength(1);
+    });
+  });
 });

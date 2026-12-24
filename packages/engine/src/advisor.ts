@@ -94,6 +94,12 @@ const FINISHING_ACTION_TYPES = new Set<CraftingActionType>([
   "vaal",
 ]);
 
+const SOCKETLESS_ACCESSORY_SLOTS: ReadonlySet<BaseItemDef["slot"]> = new Set([
+  "ring",
+  "belt",
+  "amulet",
+]);
+
 const GRADE_NAMES_CN = {
   normal: "普通",
   greater: "高级",
@@ -1315,7 +1321,16 @@ function scoreAction(
     };
   }
 
+  const socketlessAccessory = SOCKETLESS_ACCESSORY_SLOTS.has(context.base.slot);
+
   if (action.type === "artificer_orb") {
+    if (socketlessAccessory) {
+      return {
+        score: 40,
+        reason:
+          "戒指、腰带和项链按无孔位饰品处理：不推荐用巧匠石开孔，改用催化剂/品质或对应涂油收尾。",
+      };
+    }
     return {
       score: context.affixesReadyForFinishing && context.item.sockets < context.item.maxSockets ? 1190 : 320,
       reason: context.affixesReadyForFinishing
@@ -1325,15 +1340,22 @@ function scoreAction(
   }
 
   if (action.type === "quality_upgrade") {
+    const qualityMethod = context.base.qualityType === "catalyst" ? "催化剂" : "品质强化";
     return {
       score: context.affixesReadyForFinishing && context.item.quality < context.item.qualityCap ? 1180 : 310,
       reason: context.affixesReadyForFinishing
-        ? `主词缀已达标，当前品质 ${context.item.quality}/${context.item.qualityCap}：补齐品质并按缺失比例计费。`
+        ? `主词缀已达标，当前品质 ${context.item.quality}/${context.item.qualityCap}：用${qualityMethod}补齐品质并按缺失比例计费。`
         : "先完成词缀方向，再补品质；品质强化本身不会破坏词缀。",
     };
   }
 
   if (action.type === "socket_rune") {
+    if (socketlessAccessory) {
+      return {
+        score: 40,
+        reason: "戒指、腰带和项链按无孔位饰品处理：不推荐镶嵌符文，优先完成催化剂/品质或对应涂油。",
+      };
+    }
     const emptySockets = Math.max(0, context.item.sockets - context.item.socketedRunes.length);
     return {
       score: context.affixesReadyForFinishing && emptySockets > 0 ? 1170 : 300,
@@ -1457,14 +1479,15 @@ export function getAvailableActions(
     (effectiveModGroupIds.length === 0 || matchedEffectiveCount >= effectiveTargetCount);
   const socketsFull = item.sockets >= item.maxSockets;
   const runesFull = item.socketedRunes.length >= item.sockets;
+  const socketFinishingComplete =
+    SOCKETLESS_ACCESSORY_SLOTS.has(base.slot) || (socketsFull && runesFull);
   const qualityFull = item.quality >= item.qualityCap;
   const amuletFinishingComplete =
     base.slot !== "amulet" ||
     (item.qualityCap >= 40 && Boolean(item.anointedNotable));
   const finishingComplete =
     affixesReadyForFinishing &&
-    socketsFull &&
-    runesFull &&
+    socketFinishingComplete &&
     qualityFull &&
     amuletFinishingComplete;
   const fracturableCount = revealedMods.filter(

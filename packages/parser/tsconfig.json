@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "paths": {
+      "@poe2/engine": ["../engine/src/index.ts"]
+    },
+    "noEmit": true
+  },
+  "include": ["src", "test"]
+}

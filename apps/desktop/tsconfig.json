@@ -14,7 +14,11 @@
     "isolatedModules": true,
     "skipLibCheck": true,
     "jsx": "react-jsx",
-    "types": ["vite/client", "node"]
+    "types": ["vite/client", "node"],
+    "paths": {
+      "@poe2/engine": ["../../packages/engine/src/index.ts"],
+      "@poe2/parser": ["../../packages/parser/src/index.ts"]
+    }
   },
   "include": ["src", "vite.config.ts"]
 }

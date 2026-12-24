@@ -4,7 +4,7 @@
   "private": true,
   "packageManager": "pnpm@11.24.0",
   "scripts": {
-    "typecheck": "pnpm --filter @poe2/engine typecheck",
+    "typecheck": "tsc -p packages/engine/tsconfig.json --noEmit && tsc -p packages/parser/tsconfig.json --noEmit && tsc -p apps/desktop/tsconfig.json --noEmit",
     "test": "vitest run",
     "sim": "pnpm --filter @poe2/engine sim",
     "dev": "pnpm --filter @poe2/desktop dev",

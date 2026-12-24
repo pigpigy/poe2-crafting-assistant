@@ -24,6 +24,8 @@
 - [ ] 动态规划期望成本与失败补救路线规划（含精确计算 vs 蒙特卡洛对拍 Vitest） `[待认领]`
 - [x] 搭建可交互模拟做装系统与精确/蒙特卡洛对拍测试（`packages/engine`） `[完成]`
 - [x] 引擎升级：头盔底材/孔数/做装方向置顶/收尾工艺与游戏内指引（`packages/engine`） `[完成]`
+- [x] 扩充全 11 大部位原型底材、词缀池与做装方向（`packages/engine`） `[完成]`
+- [x] 实现游戏内 `Ctrl+C` / `Ctrl+Alt+C` 物品文本解析器（`packages/parser`） `[完成]`
 
 ## M3：路线模板与 BD 参考库
 - [ ] 常见部位毕业/过渡词缀模板（基于官方排行榜/poe2.ninja/社区攻略） `[待认领]`
@@ -37,6 +39,7 @@
 - [ ] Electron + React + TypeScript 桌面壳与 `electron-builder` win-x64 打包配置 `[待认领]`
 - [ ] 目标配置、物品粘贴/剪贴板监听、路线步骤与分支树可视化、物价看板 `[待认领]`
 - [x] 可视化模拟做装交互界面原型（`apps/desktop` React+Vite） `[完成]`
+- [x] 前端集成装备粘贴导入、国服手工物价表与神圣/崇高折算（`apps/desktop`） `[完成]`
 
 ## M6：持续迭代
 - [ ] 覆盖全部位与赛季数据快照自动化更新 `[待认领]`
@@ -44,9 +47,5 @@
 ---
 
 ## 当前进度与交接备注
-- `main` 分支已通过 Codex 推送同步至 GitHub（`c156cb2`）。
-- `agy/craft-sim` 分支已完成：
-  - 热门实战案例拆解（[crafting-case-studies.md](crafting-case-studies.md)）与 `1.0.1` 联动补充（[poe2-1.0.1-crafting-mechanics.md](poe2-1.0.1-crafting-mechanics.md)）
-  - `@poe2/engine` 升级：新增头盔部位、孔数与卓越底材、做装方向置顶推荐、收尾工艺与「去哪找」指引（32/32 测试全过）
-  - `@poe2/desktop` 三栏可视化模拟做装交互界面原型（React + Vite，已通过 typecheck 与生产构建）
-- 下一步建议：如确认可用，交由 Codex 将 `agy/craft-sim` 合并推送至 GitHub；随后推进 M1 真实 `1.0.1` 数据管线抓取与 `Ctrl+Alt+C` 物品文本解析器。
+- 已完成 **v0.2 可试用版本**（全 11 大部位 18 个底材、`@poe2/parser` 剪贴板解析器、`@poe2/desktop` 装备导入与国服物价/汇率面板、41/41 测试全过）并推送至 `origin/main`。
+- 下一步待明早收集负责人试用反馈后，调整交互细节并正式启动 M1 全量 `poe2db.tw/cn` 1.0.1 数据管线抓取。
