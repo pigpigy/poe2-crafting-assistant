@@ -90,7 +90,187 @@ export const SPIRIT_CLOAK_PRESET_GOAL: CraftingGoalSpec = {
   ],
 };
 
-export const CRAFTING_PRESET_GOALS: CraftingGoalSpec[] = [SPIRIT_CLOAK_PRESET_GOAL];
+export const CHILL_IMMUNE_BOOTS_PRESET_GOAL: CraftingGoalSpec = {
+  id: "goal_chill_immune_boots_1_0_1",
+  nameCn: "1.0 35 移速冰缓免疫鞋（低造价量产）",
+  descriptionCn:
+    "82物等防具鞋底 → 完美蜕变/增幅(70级保T1) → 强效丰裕精华保稀有度 → 强效(+左旋)崇高预兆+完美崇高 → 遗存肋骨补词 → 爱德拉的雪瓶+无欲之皮进重铸台赌1/3免疫冰缓。",
+  baseId: "titan_greaves",
+  ilvl: 82,
+  targetSockets: 1,
+  exceptional: false,
+  targetRunes: [],
+  verificationStatus: "unverified",
+  requirements: [
+    {
+      modGroupId: "boots_prefix_movement_speed",
+      modGroupNameCn: "35% 移动速度（前缀）",
+      side: "prefix",
+      minTier: 1,
+      preferredSource: "natural",
+      isAnchor: true,
+    },
+    {
+      modGroupId: "boots_prefix_life",
+      modGroupNameCn: "最大生命",
+      side: "prefix",
+      minTier: 3,
+      preferredSource: "natural",
+    },
+    {
+      modGroupId: "boots_prefix_armour",
+      modGroupNameCn: "护甲提高",
+      side: "prefix",
+      minTier: 3,
+      preferredSource: "natural",
+    },
+    {
+      modGroupId: "boots_suffix_rarity",
+      modGroupNameCn: "物品稀有度（丰裕精华）",
+      side: "suffix",
+      minTier: 3,
+      preferredSource: "essence",
+    },
+    {
+      modGroupId: "boots_suffix_chill_immune",
+      modGroupNameCn: "免疫冰缓（爱德拉的雪瓶）",
+      side: "suffix",
+      minTier: 1,
+      preferredSource: "natural",
+    },
+    {
+      modGroupId: "boots_suffix_fire_res",
+      modGroupNameCn: "火焰抗性",
+      side: "suffix",
+      minTier: 3,
+      preferredSource: "natural",
+    },
+  ],
+};
+
+export const PHYS_GREATSWORD_PRESET_GOAL: CraftingGoalSpec = {
+  id: "goal_phys_greatsword_1_0_1",
+  nameCn: "1.0 物理大伤巨剑（公式化 650–700 DPS）",
+  descriptionCn:
+    "75+白底完美蜕变/增幅赌T2+物理% → 科马基血瓶重铸锁后缀(33%血转) → 完美富豪 → 右旋结晶+完美战斗精华(+3攻击技能) → 遗存恶骨+深渊回响补复合/物理点伤 → 2孔完美钢铁符文。",
+  baseId: "reaver_greatsword",
+  ilvl: 82,
+  targetSockets: 2,
+  exceptional: false,
+  targetRunes: [],
+  verificationStatus: "unverified",
+  requirements: [
+    {
+      modGroupId: "two_hand_sword_prefix_physical",
+      modGroupNameCn: "物理伤害提高%（T2+）",
+      side: "prefix",
+      minTier: 2,
+      preferredSource: "natural",
+      isAnchor: true,
+    },
+    {
+      modGroupId: "abyss_two_hand_sword_prefix_hybrid_phys_acc",
+      modGroupNameCn: "深渊：物理% + 命中复合",
+      side: "prefix",
+      minTier: 3,
+      preferredSource: "desecrated",
+    },
+    {
+      modGroupId: "two_hand_sword_prefix_added_physical",
+      modGroupNameCn: "附加物理点伤",
+      side: "prefix",
+      minTier: 3,
+      preferredSource: "natural",
+    },
+    {
+      modGroupId: "two_hand_sword_suffix_attack_skill_level",
+      modGroupNameCn: "所有攻击技能等级 +3（战斗精华）",
+      side: "suffix",
+      minTier: 1,
+      preferredSource: "essence",
+    },
+    {
+      modGroupId: "two_hand_sword_suffix_blood_splash",
+      modGroupNameCn: "打击造成溅射伤害（科马基血瓶）",
+      side: "suffix",
+      minTier: 1,
+      preferredSource: "natural",
+    },
+    {
+      modGroupId: "two_hand_sword_suffix_attack_speed",
+      modGroupNameCn: "攻击速度",
+      side: "suffix",
+      minTier: 3,
+      preferredSource: "natural",
+    },
+  ],
+};
+
+export const PLUS4_AMULET_PRESET_GOAL: CraftingGoalSpec = {
+  id: "goal_plus4_spirit_amulet_1_0_1",
+  nameCn: "1.0 +4 技能带精魂项链（不用光明预兆）",
+  descriptionCn:
+    "75+日耀项链蓝底带+3目标技能 → 完美富豪 → 催化崇高+右旋(+强效)崇高填后缀 → 左旋死灵+遗存锁骨+纯黄之金无限洗前缀找精魂 → 裂隙精华(+20%品质上限) → 34%催化升+4技能。",
+  baseId: "solar_amulet",
+  ilvl: 82,
+  targetSockets: 1,
+  exceptional: false,
+  targetRunes: [],
+  minImplicitValue: 13,
+  verificationStatus: "unverified",
+  requirements: [
+    {
+      modGroupId: "abyss_amulet_prefix_spirit",
+      modGroupNameCn: "深渊：精魂",
+      side: "prefix",
+      minTier: 4,
+      preferredSource: "desecrated",
+    },
+    {
+      modGroupId: "amulet_prefix_spell_damage",
+      modGroupNameCn: "法术伤害提高",
+      side: "prefix",
+      minTier: 3,
+      preferredSource: "natural",
+    },
+    {
+      modGroupId: "amulet_prefix_energy_shield",
+      modGroupNameCn: "最大能量护盾",
+      side: "prefix",
+      minTier: 3,
+      preferredSource: "natural",
+    },
+    {
+      modGroupId: "amulet_suffix_all_skill_level",
+      modGroupNameCn: "所有目标技能等级 +3（34%催化升+4）",
+      side: "suffix",
+      minTier: 1,
+      preferredSource: "natural",
+      isAnchor: true,
+    },
+    {
+      modGroupId: "amulet_suffix_cast_speed",
+      modGroupNameCn: "施法速度",
+      side: "suffix",
+      minTier: 3,
+      preferredSource: "natural",
+    },
+    {
+      modGroupId: "amulet_suffix_rarity",
+      modGroupNameCn: "物品稀有度",
+      side: "suffix",
+      minTier: 3,
+      preferredSource: "natural",
+    },
+  ],
+};
+
+export const CRAFTING_PRESET_GOALS: CraftingGoalSpec[] = [
+  SPIRIT_CLOAK_PRESET_GOAL,
+  CHILL_IMMUNE_BOOTS_PRESET_GOAL,
+  PHYS_GREATSWORD_PRESET_GOAL,
+  PLUS4_AMULET_PRESET_GOAL,
+];
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
@@ -129,9 +309,10 @@ export function buildCraftingPlan(
   let stepNo = 1;
 
   const anchorReq =
-    goal.requirements.find((r) => r.isAnchor) ??
     goal.requirements.find((r) => r.preferredSource === "fractured") ??
-    goal.requirements[0];
+    (goal.requirements.some((r) => r.preferredSource === "fractured")
+      ? goal.requirements.find((r) => r.isAnchor)
+      : undefined);
 
   const hasFracturedAnchor = anchorReq
     ? startItem.mods.some((m) => m.source === "fractured" && modSatisfies(m, anchorReq))
@@ -483,10 +664,8 @@ export function simulateGoalRun(
     runStep("底材开孔", { type: "artificer_orb" });
   }
 
-  // 2. 锚点词缀处理（支持破裂锁词）
-  const anchorReq =
-    goal.requirements.find((r) => r.isAnchor) ??
-    goal.requirements.find((r) => r.preferredSource === "fractured");
+  // 2. 锚点词缀处理（仅当目标需要破裂锁词时才执行破裂）
+  const anchorReq = goal.requirements.find((r) => r.preferredSource === "fractured");
 
   if (anchorReq) {
     let locked = item.mods.some((m) => m.source === "fractured" && modSatisfies(m, anchorReq));
@@ -628,14 +807,16 @@ export function simulateGoalRun(
             sinistral_exaltation: oppSide === "prefix",
           });
         }
-        runStep(
-          "精髓定向",
-          { type: "essence_perfect", essenceId: essence.id },
-          {
-            dextral_crystallisation: eReq.side === "prefix",
-            sinistral_crystallisation: eReq.side === "suffix",
-          },
-        );
+        if (!item.mods.some((m) => m.modGroupId === essence.modGroupId)) {
+          runStep(
+            "精髓定向",
+            { type: "essence_perfect", essenceId: essence.id },
+            {
+              dextral_crystallisation: eReq.side === "prefix",
+              sinistral_crystallisation: eReq.side === "suffix",
+            },
+          );
+        }
       }
     }
   }

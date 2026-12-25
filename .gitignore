@@ -15,3 +15,7 @@ node_modules/
 dist/
 out/
 reports/codex-sessions/
+做装饰品/
+*.mp4
+*.pdf
+poe2-crafting-simulator.html

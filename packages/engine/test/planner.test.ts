@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  CHILL_IMMUNE_BOOTS_PRESET_GOAL,
+  CRAFTING_PRESET_GOALS,
+  PHYS_GREATSWORD_PRESET_GOAL,
+  PLUS4_AMULET_PRESET_GOAL,
   SAMPLE_DATABASE,
   SAMPLE_PRICE_TABLE,
   SPIRIT_CLOAK_PRESET_GOAL,
@@ -81,5 +85,24 @@ describe("1.0.1 精魂衣机制与规划复刻引擎", () => {
     expect(mc.runs).toBe(30);
     expect(mc.averageCostDivine).toBeGreaterThan(0);
     expect(mc.minCostDivine).toBeLessThanOrEqual(mc.maxCostDivine);
+  });
+
+  it("支持全部 4 个 1.0 实战预设模板的逐步规划与 30 次蒙特卡洛成本测算", () => {
+    expect(CRAFTING_PRESET_GOALS.length).toBe(4);
+    for (const goal of [
+      SPIRIT_CLOAK_PRESET_GOAL,
+      CHILL_IMMUNE_BOOTS_PRESET_GOAL,
+      PHYS_GREATSWORD_PRESET_GOAL,
+      PLUS4_AMULET_PRESET_GOAL,
+    ]) {
+      const start = createInitialItem(goal.baseId, { ilvl: goal.ilvl, sockets: goal.targetSockets, exceptional: goal.exceptional }, SAMPLE_DATABASE);
+      const plan = buildCraftingPlan(goal, start, SAMPLE_DATABASE, SAMPLE_PRICE_TABLE);
+      expect(plan.steps.length).toBeGreaterThanOrEqual(3);
+      const sim = simulateGoalRun(goal, start, 2026, SAMPLE_DATABASE, SAMPLE_PRICE_TABLE);
+      expect(sim.finalItem.rarity).toBe("rare");
+      const mc = runMonteCarloBudget(goal, start, 30, SAMPLE_DATABASE, SAMPLE_PRICE_TABLE);
+      expect(mc.runs).toBe(30);
+      expect(mc.averageCostDivine).toBeGreaterThan(0);
+    }
   });
 });

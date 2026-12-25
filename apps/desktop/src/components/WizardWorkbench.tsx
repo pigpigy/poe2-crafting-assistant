@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import {
+  CRAFTING_PRESET_GOALS,
   RUNE_DEFS,
   SAMPLE_BASES,
   SAMPLE_DATABASE,
@@ -298,22 +299,35 @@ export function WizardWorkbench({
               <h2>先定成品长什么样</h2>
             </div>
             <div className="wizard-head-actions">
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() => {
-                  setGoal(SPIRIT_CLOAK_PRESET_GOAL);
-                  setStartRarity("normal");
-                  setStartMods([]);
-                  setSingleReport(null);
-                  setMcReport(null);
-                }}
-              >
-                ✨ 一键载入「1.0.1 精魂衣（咒者斗篷）」
-              </button>
               <button type="button" className="btn btn-secondary btn-sm" onClick={onOpenImport}>
                 📋 复制装备文本导入
               </button>
+            </div>
+          </div>
+
+          <div className="preset-section">
+            <div className="preset-section-head">
+              <strong>✨ 1.0 实战一键模板（点击载入即可开始推演）</strong>
+              <span>已过滤旧赛季 0.1–0.5 配方，全部基于 1.0.1 国服机制</span>
+            </div>
+            <div className="preset-grid">
+              {CRAFTING_PRESET_GOALS.map((preset) => (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className={`preset-card ${goal.id === preset.id ? "active" : ""}`}
+                  onClick={() => {
+                    setGoal(preset);
+                    setStartRarity("normal");
+                    setStartMods([]);
+                    setSingleReport(null);
+                    setMcReport(null);
+                  }}
+                >
+                  <div className="preset-card-title">{preset.nameCn}</div>
+                  <div className="preset-card-desc">{preset.descriptionCn}</div>
+                </button>
+              ))}
             </div>
           </div>
 
@@ -768,6 +782,24 @@ export function WizardWorkbench({
               <strong>{formatCurrencyAmount(plan.estimatedTotalDivine, currencyMode, rates)}</strong>
             </div>
           </div>
+
+          <details className="tips-collapse">
+            <summary>📘 1.0 通用五步洗词思路与赛季容错提示（熔炉印记 / 鲜血印记）</summary>
+            <div className="tips-collapse-body">
+              <div>
+                <strong>通用五步性价比法：</strong>
+                <span>
+                  ① 买核心词蓝底（打算用低价赤红铁/皮/金重铸需选 ilvl ≤ 64）→ ② 用精华保底第 2 条核心词 → ③ 对应部位深渊骨头（武器恶骨 / 防具肋骨 / 首饰锁骨，动手前先比市集成品价）→ ④ 崇高石补满并适时停手 → ⑤ 重铸台一次性标记废词统一置换。
+                </span>
+              </div>
+              <div>
+                <strong>1.0 赛季容错与避坑要点：</strong>
+                <span>
+                  护甲用无欲/不朽之皮、武器用铁、首饰用纯黄之金；爱德拉雪瓶（鞋后缀 1/3 免疫冰缓）与科马基血瓶（巨剑后缀 1/3 血转溅射）进重铸台后均为分裂锁定；+4 精魂项链可用「纯黄之金 + 左旋死灵 + 遗存锁骨」替代昂贵的光明预兆无限洗前缀。
+                </span>
+              </div>
+            </div>
+          </details>
 
           <div className="plan-steps-list">
             {plan.steps.map((card) => (

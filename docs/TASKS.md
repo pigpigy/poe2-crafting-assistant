@@ -28,7 +28,8 @@
 - [x] 实现游戏内 `Ctrl+C` / `Ctrl+Alt+C` 物品文本解析器（`packages/parser`） `[完成]`
 
 ## M3：路线模板与 BD 参考库
-- [ ] 常见部位毕业/过渡词缀模板（基于官方排行榜/poe2.ninja/社区攻略） `[待认领]`
+- [x] 1.0.1 做装配方学习与腾讯官方 AI 蒸馏追问清单（`docs/learned-recipes-1.0.1.md`、`docs/ai-distillation-questions-1.0.1.md`） `[完成]`
+- [x] 四大 1.0 实战配方一键模板（精魂衣、35 移速冰缓免疫鞋、物理大伤巨剑、不用光明的 +4 技能精魂项链）与 30 次蒙特卡洛对拍（`packages/engine`、`apps/desktop`） `[完成]`
 - [ ] 多路线方案对比与止损阈值模型 `[待认领]`
 
 ## M4：双服物价接入
