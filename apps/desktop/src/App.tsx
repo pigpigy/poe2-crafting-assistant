@@ -51,7 +51,7 @@ import {
 } from "./helpers";
 
 const SAMPLE_DB = SAMPLE_DATABASE;
-const activePrices = SAMPLE_PRICE_TABLE;
+const DEFAULT_PRICES = SAMPLE_PRICE_TABLE;
 
 const INITIAL_CONFIG: BaseConfig = {
   slot: "helmet",
@@ -134,9 +134,9 @@ export default function App() {
 
   const activePrices: PriceTable = useMemo(
     () => ({
-      ...activePrices,
+      ...DEFAULT_PRICES,
       prices: {
-        ...activePrices.prices,
+        ...DEFAULT_PRICES.prices,
         ...priceOverrides,
       },
     }),

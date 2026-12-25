@@ -8,7 +8,8 @@
     "test": "vitest run",
     "sim": "pnpm --filter @poe2/engine sim",
     "dev": "pnpm --filter @poe2/desktop dev",
-    "build": "pnpm --filter @poe2/desktop build"
+    "build": "pnpm --filter @poe2/desktop build",
+    "build:html": "node apps/desktop/scripts/build-standalone-html.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
