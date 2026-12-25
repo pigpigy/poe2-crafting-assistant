@@ -15,6 +15,7 @@ interface TopBarProps {
   onCurrencyModeChange: (mode: CurrencyDisplayMode) => void;
   onOpenImport: () => void;
   onOpenPrices: () => void;
+  onReplayIntro: () => void;
   onUndo: () => void;
   onReset: () => void;
 }
@@ -30,6 +31,7 @@ export function TopBar({
   onCurrencyModeChange,
   onOpenImport,
   onOpenPrices,
+  onReplayIntro,
   onUndo,
   onReset,
 }: TopBarProps) {
@@ -86,6 +88,14 @@ export function TopBar({
       </div>
 
       <div className="topbar-actions">
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={onReplayIntro}
+          title="重新播放开场欢迎动画"
+        >
+          ✨ 开场
+        </button>
         <button
           type="button"
           className="btn btn-secondary"

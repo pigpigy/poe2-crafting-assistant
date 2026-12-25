@@ -49,6 +49,10 @@ export interface BaseItemDef {
   maxSockets: number;
   exceptionalMaxSockets: number;
   qualityType: "armour" | "weapon" | "catalyst";
+  /** 可洗练基底词缀数值范围（如咒者斗篷 +20~30 精魂）。 */
+  implicitMin?: number;
+  implicitMax?: number;
+  implicitLabelCn?: string;
   /** 用于匹配 ModGroupDef.requiredBaseTags / excludedBaseTags。 */
   tags: string[];
   defaultIlvl: number;
@@ -63,6 +67,13 @@ export interface RuneDef {
   effectCn: string;
   priceDivine: number;
   verificationStatus: VerificationStatus;
+  /** 插槽绑定符文不可取下替换，且通常限插 1 颗。 */
+  bound?: boolean;
+  maxCount?: number;
+  /** 解锁额外词缀池（如 soul_spirit）。 */
+  unlockModPool?: string;
+  /** 动态扩容额外后缀槽位（如瑟尔的凯旋 +1 后缀）。 */
+  extraSuffixes?: number;
 }
 
 export interface ModTierDef {
@@ -89,6 +100,8 @@ export interface ModGroupDef {
   requiredBaseTags?: string[];
   /** 命中任一标签即排除该组。 */
   excludedBaseTags?: string[];
+  /** 需要先镶嵌对应符文解锁的词缀池（如 soul_spirit）。 */
+  requiredUnlockedPool?: string;
   tiers: ModTierDef[];
 }
 
@@ -140,6 +153,7 @@ export interface ActiveOmens {
   sinistral_necromancy?: boolean;
   dextral_necromancy?: boolean;
   abyssal_echoes?: boolean;
+  blessed?: boolean;
 }
 
 export type OmenId = keyof ActiveOmens;
@@ -173,6 +187,8 @@ export interface ItemState {
   hinekoraLock: HinekoraLock | null;
   quality: number;
   catalystType: string | null;
+  /** 当前基底词缀实测数值（若底材带可洗基底范围）。 */
+  implicitValue?: number;
   sockets: number;
   maxSockets: number;
   exceptional: boolean;
@@ -386,4 +402,82 @@ export interface ActionOutcome {
   stepCostDivine: number;
   totalCostDivine: number;
   desecrationCandidates?: AppliedMod[];
+}
+
+export interface GoalModRequirement {
+  modGroupId: string;
+  modGroupNameCn: string;
+  side: AffixSide;
+  /** 期望最低 Tier（1 最强；若不限阶数可设为 99）。 */
+  minTier: number;
+  /** 来源偏好（natural/essence/desecrated/fractured）。 */
+  preferredSource?: ModSource;
+  /** 是否需要作为核心锚点（例如优先破裂或洗出）。 */
+  isAnchor?: boolean;
+}
+
+export interface CraftingGoalSpec {
+  id: string;
+  nameCn: string;
+  descriptionCn: string;
+  baseId: string;
+  ilvl: number;
+  targetSockets: number;
+  exceptional: boolean;
+  /** 成品计划镶嵌的符文列表。 */
+  targetRunes: string[];
+  /** 目标基底词缀最低数值（如咒者斗篷 >= 28 精魂）。 */
+  minImplicitValue?: number;
+  requirements: GoalModRequirement[];
+  verificationStatus: VerificationStatus;
+}
+
+export interface PlanStepCard {
+  stepNumber: number;
+  phaseCn: string;
+  titleCn: string;
+  actionSummaryCn: string;
+  currencyAndOmensCn: string[];
+  estimatedProbability: number | null;
+  estimatedStepCostDivine: number;
+  expectedCostDivine: number;
+  successNextCn: string;
+  failureAndRecoveryCn: string;
+  whereToFindCn: string;
+  riskLevel: RiskLevel;
+  completed: boolean;
+}
+
+export interface CraftingPlan {
+  goal: CraftingGoalSpec;
+  startSummaryCn: string;
+  gapSummaryCn: string;
+  estimatedTotalDivine: number;
+  steps: PlanStepCard[];
+  verificationNoteCn: string;
+}
+
+export interface SimulationRunReport {
+  seed: number;
+  success: boolean;
+  totalCostDivine: number;
+  totalSteps: number;
+  finalItem: ItemState;
+  phaseCosts: Record<string, number>;
+  currencyUsed: Record<string, number>;
+  logs: string[];
+  notes: string[];
+}
+
+export interface MonteCarloBudgetReport {
+  runs: number;
+  successCount: number;
+  averageCostDivine: number;
+  medianCostDivine: number;
+  p10CostDivine: number;
+  p90CostDivine: number;
+  minCostDivine: number;
+  maxCostDivine: number;
+  averagePhaseCosts: Record<string, number>;
+  sampleRun: SimulationRunReport;
 }

@@ -69,6 +69,7 @@ export interface CreateItemOptions {
   catalystType?: string | null;
   sockets?: number;
   exceptional?: boolean;
+  implicitValue?: number;
 }
 
 export function createInitialItem(
@@ -88,6 +89,11 @@ export function createInitialItem(
       `初始孔数非法：${sockets}（当前基底${exceptional ? "卓越" : "普通"}上限为 ${maxSockets}）`,
     );
   }
+  const implicitValue =
+    options.implicitValue ??
+    (base.implicitMin !== undefined && base.implicitMax !== undefined
+      ? Math.round((base.implicitMin + base.implicitMax) / 2)
+      : undefined);
   return {
     baseId,
     ilvl: options.ilvl ?? base.defaultIlvl,
@@ -97,6 +103,7 @@ export function createInitialItem(
     hinekoraLock: null,
     quality: options.quality ?? 20,
     catalystType: options.catalystType ?? null,
+    implicitValue,
     sockets,
     maxSockets,
     exceptional,
@@ -186,6 +193,7 @@ const OMEN_NAMES_CN: Record<OmenId, string> = {
   sinistral_necromancy: "左旋死灵预兆",
   dextral_necromancy: "右旋死灵预兆",
   abyssal_echoes: "深渊回响",
+  blessed: "祝福预兆",
 };
 
 const EXALT_ACTIONS = new Set<CraftingActionType>(["exalt", "greater_exalt", "perfect_exalt"]);
@@ -300,6 +308,10 @@ export function planOmenUsage(action: CraftingAction, omens: ActiveOmens = {}): 
       throw new CraftingError("灵魂之井重骰需要启用深渊回响预兆");
     }
     consume("abyssal_echoes");
+  } else if (action.type === "divine") {
+    if (remaining.blessed) {
+      consume("blessed");
+    }
   }
 
   return {
@@ -827,6 +839,20 @@ function executeAction(
         assertRarity(state, ["magic", "rare"], actionName);
         const hadLock = Boolean(state.hinekoraLock);
         state.hinekoraLock = null;
+        if (omenPlan.consumedOmens.includes("blessed")) {
+          const base = getBaseDef(state, db);
+          if (base.implicitMin === undefined || base.implicitMax === undefined) {
+            throw new CraftingError(`${base.nameCn}没有可重掷的数值型基底词缀`);
+          }
+          const oldImplicit = state.implicitValue ?? base.implicitMin;
+          const nextImplicit = rollBetween(base.implicitMin, base.implicitMax, effectiveRng);
+          state.implicitValue = nextImplicit;
+          logs.push(
+            `祝福预兆生效：仅重掷基底词缀「${base.implicitLabelCn ?? base.implicitTextCn}」(${oldImplicit} → ${nextImplicit})`,
+          );
+          riskLevel = "economic_loss";
+          break;
+        }
         const rerollable = state.mods.filter(
           (mod) => mod.source !== "fractured" && mod.revealed !== false,
         );
@@ -1137,6 +1163,12 @@ function executeAction(
         }
         const currentSockets = state.sockets ?? 0;
         const socketed = state.socketedRunes ?? [];
+        if (rune.maxCount !== undefined) {
+          const existingCount = socketed.filter((id) => id === rune.id).length;
+          if (existingCount >= rune.maxCount) {
+            throw new CraftingError(`${rune.nameCn}仅限镶嵌 ${rune.maxCount} 颗，当前已镶嵌`);
+          }
+        }
         if (socketed.length >= currentSockets) {
           throw new CraftingError(
             `没有可镶嵌的空孔（当前已镶 ${socketed.length}/${currentSockets}）`,

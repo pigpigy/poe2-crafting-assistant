@@ -63,7 +63,14 @@ export function getSideLimits(
       suffix: Math.min(base.maxSuffixes, 1),
     };
   }
-  return { prefix: base.maxPrefixes, suffix: base.maxSuffixes };
+  let extraSuffixes = 0;
+  for (const runeId of item.socketedRunes ?? []) {
+    const rune = db.runes?.[runeId];
+    if (rune?.extraSuffixes) {
+      extraSuffixes += rune.extraSuffixes;
+    }
+  }
+  return { prefix: base.maxPrefixes, suffix: base.maxSuffixes + extraSuffixes };
 }
 
 function countSide(mods: AppliedMod[], side: AffixSide): number {
@@ -117,7 +124,19 @@ export function buildAvailablePool(
   const candidates: PoolCandidate[] = [];
   const exclusions: PoolExclusion[] = [];
 
+  const unlockedPools = new Set<string>();
+  for (const runeId of item.socketedRunes ?? []) {
+    const rune = db.runes?.[runeId];
+    if (rune?.unlockModPool) {
+      unlockedPools.add(rune.unlockModPool);
+    }
+  }
+
   for (const group of sourceGroups) {
+    if (group.requiredUnlockedPool && !unlockedPools.has(group.requiredUnlockedPool)) {
+      excludeTiers(exclusions, group, `需要镶嵌解锁「${group.requiredUnlockedPool}」的绑定符文`);
+      continue;
+    }
     if (!sideMatchesTags(group, base)) {
       excludeTiers(exclusions, group, "基底 tag 不匹配");
       continue;

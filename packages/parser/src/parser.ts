@@ -130,6 +130,7 @@ const ENGLISH_BASE_ALIASES: Record<string, string> = {
   "phantom mask": "phantom_mask",
   "vaaled regalia": "vaaled_regalia",
   "titan plate": "titan_plate",
+  "conjurer cloak": "conjurer_cloak",
   "arcane gloves": "arcane_gloves",
   "spiked gauntlets": "spiked_gauntlets",
   "sorcerer boots": "sorcerer_boots",

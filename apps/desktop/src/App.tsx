@@ -17,6 +17,7 @@ import {
   type AppliedMod,
   type AvailableActionCard,
   type CraftingAction,
+  type EquipmentSlot,
   type ItemState,
   type ModGroupDef,
   type OmenId,
@@ -28,7 +29,9 @@ import { DetailsPanel } from "./components/DetailsPanel";
 import { ImportItemModal } from "./components/ImportItemModal";
 import { ItemPanel } from "./components/ItemPanel";
 import { PriceSettingsModal } from "./components/PriceSettingsModal";
+import { SplashIntro } from "./components/SplashIntro";
 import { TopBar } from "./components/TopBar";
+import { WizardWorkbench } from "./components/WizardWorkbench";
 import {
   formatDivine,
   formatModText,
@@ -131,6 +134,7 @@ export default function App() {
   );
   const [importOpen, setImportOpen] = useState(false);
   const [pricesOpen, setPricesOpen] = useState(false);
+  const [showIntro, setShowIntro] = useState(true);
 
   const activePrices: PriceTable = useMemo(
     () => ({
@@ -690,6 +694,30 @@ export default function App() {
     });
   }
 
+  function handleEnterManualSandbox(startItem: ItemState, slot: EquipmentSlot) {
+    const startBase = SAMPLE_BASES[startItem.baseId];
+    setConfig({
+      slot,
+      baseId: startItem.baseId,
+      ilvl: startItem.ilvl,
+      sockets: startItem.sockets,
+      exceptional: startItem.exceptional,
+    });
+    const snap: HistorySnapshot = {
+      id: `wizard-${Date.now()}`,
+      kind: "initial",
+      label: `从向导进入：${startBase?.nameCn ?? startItem.baseId}`,
+      item: startItem,
+      omens: {},
+      stepCostDivine: 0,
+      createdAt: new Date().toISOString(),
+    };
+    setSnapshots([snap]);
+    setCurrentIndex(0);
+    setLockedPreview(null);
+    setDesecrationRerolled(false);
+  }
+
   function handleAnointNotableChange(value: string) {
     setAnointNotable(value);
     if (lockedPreview) {
@@ -697,8 +725,106 @@ export default function App() {
     }
   }
 
+  const manualSandboxNode = (
+    <div className="workspace-grid">
+      <aside
+        className="workspace-column left-column"
+        aria-label="底材配置与实时装备"
+      >
+        <ItemPanel
+          config={config}
+          bases={bases}
+          directions={directions}
+          directionId={directionId}
+          customModGroupIds={validCustomModGroupIds}
+          availableModGroups={availableModGroups}
+          item={item}
+          base={base}
+          omens={omens}
+          whittlingTargets={whittlingTargets}
+          hasErasureConflict={hasErasureConflict}
+          onConfigChange={handleConfigChange}
+          onDirectionChange={handleDirectionChange}
+          onToggleCustomMod={handleToggleCustomMod}
+          onClearCustomMods={handleClearCustomMods}
+          onOpenImport={() => setImportOpen(true)}
+        />
+      </aside>
+
+      <section
+        className="workspace-column middle-column"
+        aria-label="预兆激活与当前可用通货"
+      >
+        {pendingDesecration && (
+          <SoulWellPanel
+            pending={pendingDesecration}
+            candidates={desecrationPreview.candidates}
+            previewError={desecrationPreview.error}
+            rerolled={desecrationRerolled}
+            abyssalEchoesActive={Boolean(omens.abyssal_echoes)}
+            hasDirection={hasDirection}
+            effectiveModGroupIds={effectiveModGroupIds}
+            onChoose={handleChooseDesecration}
+            onStartReroll={handleStartDesecrationReroll}
+            onCancelReroll={handleCancelDesecrationReroll}
+          />
+        )}
+
+        {item.hinekoraLock && (
+          <HinekoraPanel
+            selectedCard={selectedCard}
+            lockedPreview={lockedPreview}
+            anointRequired={
+              selectedCard?.action.type === "anoint_emotion" &&
+              anointNotable.trim().length === 0
+            }
+            onPreview={() => handlePreviewLocked()}
+            onConfirm={handleConfirmLocked}
+            onResetWithDivine={handleResetLockWithDivine}
+          />
+        )}
+
+        <ActionsPanel
+          available={available}
+          unavailable={unavailable}
+          selectedCardId={selectedCard?.id ?? null}
+          activeCategory={activeCategory}
+          hasDirection={hasDirection}
+          directionName={directionName}
+          omens={omens}
+          anointNotable={anointNotable}
+          itemCorrupted={item.corrupted}
+          hasPendingDesecration={Boolean(pendingDesecration)}
+          onSelectCategory={setActiveCategory}
+          onSelectCard={handleSelectCard}
+          onExecuteCard={handleExecuteCard}
+          onToggleOmen={handleToggleOmen}
+          onClearOmens={handleClearOmens}
+          onAnointNotableChange={handleAnointNotableChange}
+        />
+      </section>
+
+      <aside
+        className="workspace-column right-column"
+        aria-label="加权概率明细与操作记录"
+      >
+        <DetailsPanel
+          selectedCard={selectedCard}
+          hasDirection={hasDirection}
+          directionName={directionName}
+          anointNotable={anointNotable}
+          snapshots={snapshots}
+          currentIndex={currentIndex}
+          onJumpTo={handleJumpTo}
+        />
+      </aside>
+    </div>
+  );
+
   return (
     <div className="app-shell">
+      {showIntro && <SplashIntro onEnter={() => setShowIntro(false)} />}
+
       <TopBar
         totalCostDivine={item.totalCostDivine}
         currentStep={currentIndex}
@@ -710,6 +836,7 @@ export default function App() {
         onCurrencyModeChange={setCurrencyMode}
         onOpenImport={() => setImportOpen(true)}
         onOpenPrices={() => setPricesOpen(true)}
+        onReplayIntro={() => setShowIntro(true)}
         onUndo={handleUndo}
         onReset={handleResetBase}
       />
@@ -732,99 +859,15 @@ export default function App() {
           </div>
         )}
 
-        <div className="workspace-grid">
-          <aside
-            className="workspace-column left-column"
-            aria-label="底材配置与实时装备"
-          >
-            <ItemPanel
-              config={config}
-              bases={bases}
-              directions={directions}
-              directionId={directionId}
-              customModGroupIds={validCustomModGroupIds}
-              availableModGroups={availableModGroups}
-              item={item}
-              base={base}
-              omens={omens}
-              whittlingTargets={whittlingTargets}
-              hasErasureConflict={hasErasureConflict}
-              onConfigChange={handleConfigChange}
-              onDirectionChange={handleDirectionChange}
-              onToggleCustomMod={handleToggleCustomMod}
-              onClearCustomMods={handleClearCustomMods}
-              onOpenImport={() => setImportOpen(true)}
-            />
-          </aside>
-
-          <section
-            className="workspace-column middle-column"
-            aria-label="预兆激活与当前可用通货"
-          >
-            {pendingDesecration && (
-              <SoulWellPanel
-                pending={pendingDesecration}
-                candidates={desecrationPreview.candidates}
-                previewError={desecrationPreview.error}
-                rerolled={desecrationRerolled}
-                abyssalEchoesActive={Boolean(omens.abyssal_echoes)}
-                hasDirection={hasDirection}
-                effectiveModGroupIds={effectiveModGroupIds}
-                onChoose={handleChooseDesecration}
-                onStartReroll={handleStartDesecrationReroll}
-                onCancelReroll={handleCancelDesecrationReroll}
-              />
-            )}
-
-            {item.hinekoraLock && (
-              <HinekoraPanel
-                selectedCard={selectedCard}
-                lockedPreview={lockedPreview}
-                anointRequired={
-                  selectedCard?.action.type === "anoint_emotion" &&
-                  anointNotable.trim().length === 0
-                }
-                onPreview={() => handlePreviewLocked()}
-                onConfirm={handleConfirmLocked}
-                onResetWithDivine={handleResetLockWithDivine}
-              />
-            )}
-
-            <ActionsPanel
-              available={available}
-              unavailable={unavailable}
-              selectedCardId={selectedCard?.id ?? null}
-              activeCategory={activeCategory}
-              hasDirection={hasDirection}
-              directionName={directionName}
-              omens={omens}
-              anointNotable={anointNotable}
-              itemCorrupted={item.corrupted}
-              hasPendingDesecration={Boolean(pendingDesecration)}
-              onSelectCategory={setActiveCategory}
-              onSelectCard={handleSelectCard}
-              onExecuteCard={handleExecuteCard}
-              onToggleOmen={handleToggleOmen}
-              onClearOmens={handleClearOmens}
-              onAnointNotableChange={handleAnointNotableChange}
-            />
-          </section>
-
-          <aside
-            className="workspace-column right-column"
-            aria-label="加权概率明细与操作记录"
-          >
-            <DetailsPanel
-              selectedCard={selectedCard}
-              hasDirection={hasDirection}
-              directionName={directionName}
-              anointNotable={anointNotable}
-              snapshots={snapshots}
-              currentIndex={currentIndex}
-              onJumpTo={handleJumpTo}
-            />
-          </aside>
-        </div>
+        <WizardWorkbench
+          activePrices={activePrices}
+          currencyMode={currencyMode}
+          rates={rates}
+          onOpenImport={() => setImportOpen(true)}
+          onOpenPrices={() => setPricesOpen(true)}
+          onEnterManualSandbox={handleEnterManualSandbox}
+          manualSandboxNode={manualSandboxNode}
+        />
       </main>
 
       <footer className="app-footer">
